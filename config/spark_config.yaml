@@ -1,0 +1,30 @@
+# Spark Configuration
+# Spark Structured Streaming settings
+
+spark:
+  app_name: "TrafficFlowAnalysis"
+  master: "spark://spark-master:7077"
+  executor:
+    memory: "4g"
+    cores: 2
+  driver:
+    memory: "2g"
+  
+kafka:
+  bootstrap_servers: "kafka:9092"
+  topics:
+    input: "traffic.frames.raw"
+    output: "traffic.counts"
+  
+processing:
+  model_path: "/app/models/yolov8n.pt"
+  window_duration: "10 seconds"
+  watermark_delay: "30 seconds"
+  max_offsets_per_trigger: 100
+  checkpoint_location: "/tmp/spark-checkpoint"
+
+detection:
+  confidence_threshold: 0.5
+  vehicle_classes:
+    - car
+    - motorcycle

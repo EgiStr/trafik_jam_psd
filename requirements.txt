@@ -1,0 +1,54 @@
+# ===================================================
+# Python Requirements for Traffic Flow Analysis System
+# ===================================================
+
+# Core Dependencies
+# ---------------------------------------------------
+numpy>=1.24.0
+opencv-python>=4.8.0
+pandas>=2.0.0
+pyyaml>=6.0
+
+# Apache Kafka
+# ---------------------------------------------------
+kafka-python>=2.0.2
+
+# Apache Spark
+# ---------------------------------------------------
+pyspark>=3.5.0
+
+# YOLOv8 and Computer Vision
+# ---------------------------------------------------
+ultralytics>=8.0.0  # YOLOv8
+torch>=2.0.0
+torchvision>=0.15.0
+
+# ByteTrack (Multi-object tracking)
+# ---------------------------------------------------
+# Note: ByteTrack is included in ultralytics package
+
+# PostgreSQL Connector
+# ---------------------------------------------------
+psycopg2-binary>=2.9.0
+
+# Utilities
+# ---------------------------------------------------
+python-dateutil>=2.8.2
+requests>=2.31.0
+
+# Logging and Monitoring
+# ---------------------------------------------------
+
+# Development and Testing
+# ---------------------------------------------------
+pytest>=7.4.0
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.4.0
+
+# Optional: GPU Support
+# ---------------------------------------------------
+# For CUDA 11.8 (adjust based on your GPU)
+# --extra-index-url https://download.pytorch.org/whl/cu118
+# torch==2.0.0+cu118
+# torchvision==0.15.0+cu118

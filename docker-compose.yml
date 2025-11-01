@@ -1,0 +1,190 @@
+services:
+  # =====================================================
+  # Apache Zookeeper (Required for Kafka)
+  # Optimized for laptop - reduced memory
+  # =====================================================
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - traffic-network
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-logs:/var/lib/zookeeper/log
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # =====================================================
+  # Apache Kafka Broker
+  # Optimized: Single broker, reduced retention
+  # =====================================================
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_RETENTION_HOURS: 6  # Reduced from 24 to 6 hours
+      KAFKA_NUM_PARTITIONS: 2  # Reduced from 3 to 2
+      KAFKA_LOG_SEGMENT_BYTES: 536870912  # 512MB segments
+      KAFKA_LOG_RETENTION_BYTES: 1073741824  # 1GB max retention
+    networks:
+      - traffic-network
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # =====================================================
+  # Apache Spark Master (Lightweight)
+  # Reduced memory allocation for laptop
+  # =====================================================
+  spark-master:
+    image: bitnami/spark:3.5.0
+    container_name: spark-master
+    environment:
+      - SPARK_MODE=master
+      - SPARK_RPC_AUTHENTICATION_ENABLED=no
+      - SPARK_RPC_ENCRYPTION_ENABLED=no
+      - SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED=no
+      - SPARK_SSL_ENABLED=no
+      - SPARK_DAEMON_MEMORY=512m
+    ports:
+      - "8081:8080"  # Spark Master Web UI
+      - "7077:7077"  # Spark Master Port
+    networks:
+      - traffic-network
+    volumes:
+      - ./src:/app/src
+      - ./models:/app/models
+      - ./config:/app/config
+      - spark-checkpoint:/tmp/spark-checkpoint
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+  # =====================================================
+  # Apache Spark Worker (Lightweight)
+  # Reduced to 2GB memory, 1 core
+  # GPU support available via host system (not container)
+  # =====================================================
+  spark-worker:
+    image: bitnami/spark:3.5.0
+    container_name: spark-worker
+    depends_on:
+      - spark-master
+    environment:
+      - SPARK_MODE=worker
+      - SPARK_MASTER_URL=spark://spark-master:7077
+      - SPARK_WORKER_MEMORY=2G  # Reduced from 4G
+      - SPARK_WORKER_CORES=1     # Reduced from 2
+      - SPARK_RPC_AUTHENTICATION_ENABLED=no
+      - SPARK_RPC_ENCRYPTION_ENABLED=no
+      - SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED=no
+      - SPARK_SSL_ENABLED=no
+      - SPARK_DAEMON_MEMORY=1536m
+    networks:
+      - traffic-network
+    volumes:
+      - ./src:/app/src
+      - ./models:/app/models
+      - ./config:/app/config
+      - spark-checkpoint:/tmp/spark-checkpoint
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    # Uncomment below for GPU support (requires nvidia-container-toolkit)
+    # runtime: nvidia
+    # environment:
+    #   - NVIDIA_VISIBLE_DEVICES=all
+
+  # =====================================================
+  # PostgreSQL (Lightweight Database)
+  # Replaces SQL Server - much lighter on resources
+  # =====================================================
+  postgres:
+    image: postgres:15-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_DB: traffic_analytics
+      POSTGRES_USER: traffic_user
+      POSTGRES_PASSWORD: traffic_pass
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    networks:
+      - traffic-network
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/postgres_schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    command: 
+      - "postgres"
+      - "-c"
+      - "shared_buffers=128MB"
+      - "-c"
+      - "max_connections=50"
+
+  # =====================================================
+  # Grafana (Visualization) - Lightweight
+  # Minimal plugins, reduced memory
+  # =====================================================
+  grafana:
+    image: grafana/grafana:10.1.0
+    container_name: grafana
+    depends_on:
+      - postgres
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-simple-json-datasource
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+    networks:
+      - traffic-network
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+networks:
+  traffic-network:
+    driver: bridge
+
+volumes:
+  zookeeper-data:
+  zookeeper-logs:
+  kafka-data:
+  postgres-data:
+  grafana-data:
+  spark-checkpoint:

@@ -1,0 +1,74 @@
+{
+  "name": "Traffic Flow Analysis Dashboard",
+  "description": "Real-time traffic monitoring dashboard for ITERA campus",
+  "tags": ["traffic", "analytics", "real-time"],
+  "timezone": "Asia/Jakarta",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Total Vehicles - Real-time",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 8, "h": 4},
+      "targets": [
+        {
+          "rawSql": "SELECT TOP 1 SUM(car_count + motorcycle_count) as total FROM fact_traffic ORDER BY timestamp DESC"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Cars vs Motorcycles - Last Hour",
+      "type": "piechart",
+      "gridPos": {"x": 8, "y": 0, "w": 8, "h": 8},
+      "targets": [
+        {
+          "rawSql": "SELECT 'Cars' as vehicle_type, SUM(car_count) as count FROM fact_traffic WHERE timestamp >= DATEADD(HOUR, -1, GETDATE()) UNION ALL SELECT 'Motorcycles', SUM(motorcycle_count) FROM fact_traffic WHERE timestamp >= DATEADD(HOUR, -1, GETDATE())"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Traffic Trend - Last 24 Hours",
+      "type": "graph",
+      "gridPos": {"x": 0, "y": 4, "w": 16, "h": 8},
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp, SUM(car_count) as cars, SUM(motorcycle_count) as motorcycles FROM fact_traffic WHERE timestamp >= DATEADD(HOUR, -24, GETDATE()) GROUP BY timestamp ORDER BY timestamp"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Vehicles by Camera - Last Hour",
+      "type": "bargauge",
+      "gridPos": {"x": 16, "y": 0, "w": 8, "h": 12},
+      "targets": [
+        {
+          "rawSql": "SELECT c.camera_name, SUM(f.car_count + f.motorcycle_count) as total FROM fact_traffic f JOIN dim_camera c ON f.camera_key = c.camera_key WHERE f.timestamp >= DATEADD(HOUR, -1, GETDATE()) GROUP BY c.camera_name ORDER BY total DESC"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Hourly Average - Today",
+      "type": "graph",
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "targets": [
+        {
+          "rawSql": "SELECT DATEPART(HOUR, timestamp) as hour, AVG(car_count + motorcycle_count) as avg_vehicles FROM fact_traffic WHERE CAST(timestamp AS DATE) = CAST(GETDATE() AS DATE) GROUP BY DATEPART(HOUR, timestamp) ORDER BY hour"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Peak Hours - This Week",
+      "type": "heatmap",
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+      "targets": [
+        {
+          "rawSql": "SELECT DATENAME(WEEKDAY, timestamp) as day, DATEPART(HOUR, timestamp) as hour, AVG(car_count + motorcycle_count) as avg_vehicles FROM fact_traffic WHERE timestamp >= DATEADD(DAY, -7, GETDATE()) GROUP BY DATENAME(WEEKDAY, timestamp), DATEPART(HOUR, timestamp)"
+        }
+      ]
+    }
+  ]
+}

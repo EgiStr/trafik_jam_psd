@@ -1,0 +1,18 @@
+# GPU-enabled override for docker-compose.yml
+# Use this file to enable GPU support for Spark worker
+# 
+# Usage: docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+#
+# Prerequisites:
+# 1. NVIDIA drivers installed
+# 2. nvidia-container-toolkit installed
+# 3. Docker restarted after toolkit installation
+
+version: '3.8'
+
+services:
+  spark-worker:
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - CUDA_VISIBLE_DEVICES=0

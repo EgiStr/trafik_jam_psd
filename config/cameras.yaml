@@ -1,0 +1,23 @@
+# Cameras Configuration
+# Configure your CCTV cameras here
+
+kafka:
+  bootstrap_servers: "localhost:9093"  # Use 9093 for host access, 9092 for Docker internal
+  topic: "traffic.frames.raw"
+
+cameras:
+  - camera_id: "CCTV-GATE-01"
+    camera_name: "Main Gate Camera 1"
+    rtsp_url: "http://stream.cctv.malangkota.go.id/WebRTCApp/streams/564510132783646943412082.m3u8"
+    fps: 24
+    location: "Main Gate - Entry"
+    enabled: true
+
+
+  # Add more cameras as needed
+  # - camera_id: "CCTV-XX-XX"
+  #   camera_name: "Camera Name"
+  #   rtsp_url: "rtsp://..."
+  #   fps: 15
+  #   location: "Location"
+  #   enabled: true

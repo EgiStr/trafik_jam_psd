@@ -1,0 +1,197 @@
+#!/bin/bash
+
+# ===================================================
+# Quick Start Script for Lightweight Version
+# Run this script to set up the entire system
+# ===================================================
+
+set -e  # Exit on error
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m' # No Color
+
+echo -e "${BLUE}========================================${NC}"
+echo -e "${BLUE}Traffic Analysis System - Quick Start${NC}"
+echo -e "${BLUE}Lightweight Version for Laptop${NC}"
+echo -e "${BLUE}========================================${NC}\n"
+
+# Check Docker
+echo -e "${YELLOW}[1/7]${NC} Checking Docker..."
+if ! command -v docker &> /dev/null; then
+    echo -e "${RED}✗ Docker not found!${NC}"
+    echo "Please install Docker: https://docs.docker.com/get-docker/"
+    exit 1
+fi
+echo -e "${GREEN}✓ Docker found: $(docker --version)${NC}"
+
+# Check Docker Compose
+echo -e "\n${YELLOW}[2/7]${NC} Checking Docker Compose..."
+if docker compose version &> /dev/null; then
+    echo -e "${GREEN}✓ Docker Compose found: $(docker compose version)${NC}"
+elif command -v docker-compose &> /dev/null; then
+    echo -e "${GREEN}✓ Docker Compose found: $(docker-compose --version)${NC}"
+    echo -e "${YELLOW}⚠ Using legacy docker-compose command${NC}"
+    COMPOSE_CMD="docker-compose"
+else
+    echo -e "${RED}✗ Docker Compose not found!${NC}"
+    exit 1
+fi
+COMPOSE_CMD=${COMPOSE_CMD:-"docker compose"}
+
+# Check Python
+echo -e "\n${YELLOW}[3/7]${NC} Checking Python..."
+if ! command -v python3 &> /dev/null; then
+    echo -e "${RED}✗ Python 3 not found!${NC}"
+    exit 1
+fi
+PYTHON_VERSION=$(python3 --version | cut -d' ' -f2)
+echo -e "${GREEN}✓ Python found: $PYTHON_VERSION${NC}"
+
+# Check UV package manager
+echo -e "\n${YELLOW}[4/7]${NC} Checking UV package manager..."
+if ! command -v uv &> /dev/null; then
+    echo -e "${YELLOW}⚠ UV not found, installing...${NC}"
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    export PATH="$HOME/.cargo/bin:$PATH"
+    if ! command -v uv &> /dev/null; then
+        echo -e "${RED}✗ Failed to install UV${NC}"
+        echo "Please install UV manually: https://github.com/astral-sh/uv"
+        exit 1
+    fi
+fi
+echo -e "${GREEN}✓ UV found: $(uv --version)${NC}"
+
+# Create virtual environment with UV
+echo -e "\n${YELLOW}[5/7]${NC} Setting up Python virtual environment with UV..."
+if [ ! -d ".venv" ]; then
+    uv venv
+    echo -e "${GREEN}✓ Virtual environment created${NC}"
+else
+    echo -e "${GREEN}✓ Virtual environment already exists${NC}"
+fi
+
+# Activate virtual environment
+source .venv/bin/activate
+
+# Detect GPU and install appropriate dependencies
+echo -e "\n${YELLOW}[6/7]${NC} Detecting GPU and installing dependencies with UV (fast!)..."
+if command -v nvidia-smi &> /dev/null; then
+    echo -e "${GREEN}✓ NVIDIA GPU detected: $(nvidia-smi --query-gpu=name --format=csv,noheader)${NC}"
+    echo -e "${BLUE}Installing with GPU support (CUDA 11.8)...${NC}"
+    uv pip install -e ".[dev,gpu]"
+else
+    echo -e "${YELLOW}⚠ No NVIDIA GPU detected, installing CPU-only version${NC}"
+    uv pip install -e ".[dev]"
+fi
+echo -e "${GREEN}✓ Python dependencies installed${NC}"
+
+# Download YOLOv8 model
+echo -e "\n${YELLOW}[7/7]${NC} Downloading YOLOv8 model..."
+if [ ! -f "models/yolov8n.pt" ]; then
+    python scripts/download_model.py
+    echo -e "${GREEN}✓ YOLOv8 model downloaded${NC}"
+else
+    echo -e "${GREEN}✓ YOLOv8 model already exists${NC}"
+fi
+
+# Start Docker services
+echo -e "\n${YELLOW}[8/8]${NC} Starting Docker services..."
+echo "This may take a few minutes on first run..."
+$COMPOSE_CMD up -d
+
+# Wait for services to be ready
+echo -e "\n${BLUE}Waiting for services to start...${NC}"
+sleep 10
+
+# Check service health
+echo -e "\n${BLUE}Checking service health...${NC}"
+SERVICES=("zookeeper" "kafka" "spark-master" "spark-worker" "postgres" "grafana")
+ALL_RUNNING=true
+
+for service in "${SERVICES[@]}"; do
+    if docker ps --format '{{.Names}}' | grep -q "^${service}$"; then
+        echo -e "${GREEN}✓${NC} $service is running"
+    else
+        echo -e "${RED}✗${NC} $service is not running"
+        ALL_RUNNING=false
+    fi
+done
+
+# Check PostgreSQL
+echo -e "\n${BLUE}Checking PostgreSQL connection...${NC}"
+sleep 5
+if docker exec postgres pg_isready -U traffic_user > /dev/null 2>&1; then
+    echo -e "${GREEN}✓ PostgreSQL is ready${NC}"
+else
+    echo -e "${YELLOW}⚠ PostgreSQL is starting...${NC}"
+fi
+
+# Create Kafka topics
+echo -e "\n${BLUE}Creating Kafka topics...${NC}"
+sleep 5
+docker exec kafka kafka-topics --create \
+    --bootstrap-server localhost:9092 \
+    --topic traffic-input \
+    --partitions 2 \
+    --replication-factor 1 \
+    --if-not-exists > /dev/null 2>&1
+
+docker exec kafka kafka-topics --create \
+    --bootstrap-server localhost:9092 \
+    --topic traffic-output \
+    --partitions 2 \
+    --replication-factor 1 \
+    --if-not-exists > /dev/null 2>&1
+
+echo -e "${GREEN}✓ Kafka topics created${NC}"
+
+# Display summary
+echo -e "\n${BLUE}========================================${NC}"
+echo -e "${GREEN}✓ System setup complete!${NC}"
+echo -e "${BLUE}========================================${NC}\n"
+
+echo "🌐 Access the following services:"
+echo ""
+echo "  • Grafana:         http://localhost:3000"
+echo "    Username: admin"
+echo "    Password: admin"
+echo ""
+echo "  • Spark Master UI: http://localhost:8081"
+echo ""
+echo "  • PostgreSQL:      localhost:5432"
+echo "    Database: traffic_analytics"
+echo "    User: traffic_user"
+echo "    Password: traffic_pass"
+echo ""
+
+echo "📊 Resource usage:"
+docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
+
+echo ""
+echo "📝 Next steps:"
+echo ""
+echo "  1. Configure cameras in config/cameras.yaml"
+echo "  2. Start ingestion:"
+echo "     python src/ingestion/ingestion_manager.py"
+echo ""
+echo "  3. Start Spark processing:"
+echo "     docker exec spark-master spark-submit \\"
+echo "       --master spark://spark-master:7077 \\"
+echo "       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0 \\"
+echo "       /app/src/processing/spark_streaming_job.py"
+echo ""
+echo "  4. Start database sink:"
+echo "     python src/storage/kafka_to_sqlserver.py"
+echo ""
+echo "For more details, see docs/GETTING_STARTED.md"
+echo ""
+
+if [ "$ALL_RUNNING" = false ]; then
+    echo -e "${YELLOW}⚠ Some services failed to start. Check logs with:${NC}"
+    echo "   $COMPOSE_CMD logs"
+    exit 1
+fi

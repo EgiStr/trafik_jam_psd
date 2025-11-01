@@ -1,0 +1,78 @@
+[project]
+name = "traffic-flow-analysis"
+version = "2.0.0"
+description = "Real-Time Traffic Flow Analysis System using Kappa Architecture"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [
+    {name = "Traffic Analysis Team"}
+]
+keywords = ["traffic", "yolov8", "spark", "kafka", "computer-vision"]
+
+dependencies = [
+    # Core Dependencies
+    "numpy>=1.24.0,<2.0", # NumPy 2.x not compatible with PyTorch 2.1
+    "opencv-python>=4.8.0",
+    "pandas>=2.0.0",
+    "pyyaml>=6.0",
+    # Apache Kafka
+    "kafka-python>=2.0.2",
+    # Apache Spark
+    "pyspark==3.5.0",
+    # YOLOv8 and Computer Vision
+    "ultralytics>=8.0.0",
+    # PyTorch (CPU version by default, use 'gpu' extra for CUDA support)
+    "torch>=2.0.0,<2.2.0",
+    "torchvision>=0.15.0,<0.17.0",
+    # PostgreSQL Connector
+    "psycopg2-binary>=2.9.0",
+    # Arrow for Spark pandas_udf support
+    "pyarrow>=13.0.0",
+    # Utilities
+    "python-dateutil>=2.8.2",
+    "requests>=2.31.0",
+    "tabulate>=0.9.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "black>=23.0.0",
+    "flake8>=6.0.0",
+    "mypy>=1.4.0",
+]
+
+# Note: For GPU support on GeForce 940M (CUDA 11.8):
+# Install manually after base install:
+# uv pip install torch==2.1.0+cu118 torchvision==0.16.0+cu118 --extra-index-url https://download.pytorch.org/whl/cu118
+gpu = []
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.uv]
+# Configure UV package manager
+index-strategy = "unsafe-best-match"
+
+[tool.black]
+line-length = 100
+target-version = ['py39', 'py310', 'py311']
+
+[tool.flake8]
+max-line-length = 100
+extend-ignore = ["E203", "W503"]
+
+[tool.mypy]
+python_version = "3.9"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+addopts = "-v --tb=short"
