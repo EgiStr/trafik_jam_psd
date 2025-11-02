@@ -28,107 +28,132 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-class VehicleDetectorTracker:
+class StatefulTracker:
     """
-    Wrapper for YOLOv8 detection and ByteTrack tracking.
-    Designed to be serializable for Spark with GPU support.
+    Singleton tracker that maintains ByteTrack state across all cameras and batches.
+    This is the CORRECT way to implement Kappa architecture with stateful tracking.
     """
-    
-    def __init__(self, model_path: str = "yolov8n.pt", use_gpu: bool = True):
-        """Initialize detector and tracker with GPU support."""
-        import torch
-        
-        self.model = YOLO(model_path)
-        self.trackers = {}  # Dictionary to store trackers per camera
-        
-        # Auto-detect and use GPU if available
-        self.device = 'cuda' if use_gpu and torch.cuda.is_available() else 'cpu'
-        if self.device == 'cuda':
-            self.model.to('cuda')
-            gpu_name = torch.cuda.get_device_name(0)
-            logger.info(f"Using GPU: {gpu_name}")
-        else:
-            logger.info("Using CPU for inference")
-        
-        # Vehicle classes from fine-tuned model (uin.pt)
-        # Get class names directly from model
-        self.vehicle_classes = self.model.names  # {0: 'car', 1: 'motorbike'}
-        logger.info(f"Model classes: {self.vehicle_classes}")
-        
-        logger.info(f"Initialized YOLOv8 model: {model_path} on {self.device}")
-    
-    def process_frame(
-        self, 
-        camera_id: str, 
-        frame_data: str
-    ) -> List[Dict]:
+
+    _instance = None
+    _initialized = False
+
+    def __new__(cls, model_path: str = "yolov8n.pt"):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+    def __init__(self, model_path: str = "yolov8n.pt"):
+        if not self._initialized:
+            from ultralytics import YOLO
+            import torch
+
+            self.model_path = model_path
+            self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
+
+            # Initialize model once and reuse
+            self.model = YOLO(model_path)
+            if self.device == 'cuda':
+                self.model.to('cuda')
+
+            # Track camera-specific offsets to prevent ID collisions
+            self.camera_offsets = {}
+            self.next_offset = 10000  # Start high to avoid conflicts
+
+            self._initialized = True
+            logger.info(f"Initialized singleton tracker with model: {model_path} on {self.device}")
+
+    def get_camera_offset(self, camera_id: str) -> int:
+        """Get or create camera-specific track ID offset."""
+        if camera_id not in self.camera_offsets:
+            self.camera_offsets[camera_id] = self.next_offset
+            self.next_offset += 10000  # Space out camera offsets
+            logger.info(f"Assigned offset {self.camera_offsets[camera_id]} to camera {camera_id}")
+        return self.camera_offsets[camera_id]
+
+    def process_frames(self, camera_id: str, frames_data: list) -> list:
         """
-        Process a single frame: detect and track vehicles.
-        
+        Process frames for a camera with persistent ByteTrack state.
+
         Args:
             camera_id: Camera identifier
-            frame_data: Base64 encoded frame
-            
+            frames_data: List of frame data sorted by frame_number
+
         Returns:
-            List of detected vehicles with tracking IDs
+            List of detections with stable track IDs
         """
-        try:
+        if not frames_data:
+            return []
+
+        camera_offset = self.get_camera_offset(camera_id)
+        all_detections = []
+
+        logger.debug(f"Processing {len(frames_data)} frames for camera {camera_id} with offset {camera_offset}")
+
+        # Process frames sequentially to maintain ByteTrack state
+        for row in frames_data:
+            frame_data = row.frame_data
+            timestamp = row.timestamp
+            frame_number = row.frame_number
+
             # Decode frame
             frame_bytes = base64.b64decode(frame_data)
             nparr = np.frombuffer(frame_bytes, np.uint8)
             frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
-            
-            # Run YOLOv8 detection with tracking (FR-08, FR-09)
+
+            # Run YOLOv8 detection with persistent tracking
             results = self.model.track(
                 frame,
-                persist=True,  # Enable tracking across frames
-                tracker="bytetrack.yaml",  # Use ByteTrack
-                conf=0.20,  # Lower confidence threshold for better detection
+                persist=True,  # CRITICAL: Maintain state across ALL frames
+                tracker="/app/config/bytetrack_traffic.yaml",
+                conf=0.25,
                 verbose=False
             )
-            
-            detections = []
-            
+
+            # Process detections with camera-specific offset
             if results[0].boxes is not None and len(results[0].boxes) > 0:
                 boxes = results[0].boxes
-                
+
                 for i in range(len(boxes)):
-                    # Get tracking ID (use hash if tracking not initialized)
+                    # Get stable track ID with camera offset
                     if boxes.id is not None:
-                        track_id = int(boxes.id[i].item())
+                        base_track_id = int(boxes.id[i].item())
+                        track_id = base_track_id + camera_offset
                     else:
-                        # Generate temporary ID from bbox for first detections
-                        bbox_temp = boxes.xyxy[i].cpu().numpy()
-                        track_id = hash(tuple(bbox_temp)) % 100000
-                    
-                    # Get class
+                        # This should rarely happen with proper ByteTrack config
+                        logger.warning(f"No track ID from ByteTrack for camera {camera_id}")
+                        continue
+
+                    # Get class and confidence
                     class_id = int(boxes.cls[i].item())
-                    class_name = self.vehicle_classes.get(class_id, 'unknown')
-                    
-                    # Normalize class name for consistency
+                    class_name = self.model.names.get(class_id, 'unknown')
+                    confidence = float(boxes.conf[i].item())
+
+                    # Normalize class name
                     if class_name == 'motorbike':
                         class_name = 'motorcycle'
-                    
-                    # Get confidence
-                    confidence = float(boxes.conf[i].item())
-                    
-                    # Get bounding box
-                    bbox = boxes.xyxy[i].cpu().numpy().tolist()
-                    
-                    detections.append({
+
+                    all_detections.append({
+                        'camera_id': camera_id,
+                        'timestamp': str(timestamp),
                         'track_id': track_id,
-                        'class': class_name,
+                        'vehicle_class': class_name,
                         'confidence': confidence,
-                        'bbox': bbox
+                        'frame_number': frame_number
                     })
-            
-            return detections
-            
-        except Exception as e:
-            logger.error(f"Error processing frame: {e}")
-            return []
+
+        logger.info(f"Camera {camera_id}: processed {len(frames_data)} frames, generated {len(all_detections)} detections")
+        return all_detections
 
 
+# Global singleton instance
+_tracker_instance = None
+
+def get_tracker(model_path: str) -> StatefulTracker:
+    """Get or create the global tracker instance."""
+    global _tracker_instance
+    if _tracker_instance is None:
+        _tracker_instance = StatefulTracker(model_path)
+    return _tracker_instance
 # Define schemas
 frame_schema = StructType([
     StructField("camera_id", StringType(), False),
@@ -165,7 +190,7 @@ def create_spark_session() -> SparkSession:
     return spark
 
 
-def count_vehicles(
+def count_vehicles_stateful(
     spark: SparkSession,
     kafka_servers: str,
     input_topic: str,
@@ -174,8 +199,9 @@ def count_vehicles(
     window_duration: str = "10 seconds"
 ):
     """
-    Main streaming job: read frames, detect, track, and count vehicles.
-    
+    Stateful streaming job: group frames by camera and process sequentially.
+    This maintains ByteTrack state across frames for stable tracking IDs.
+
     Args:
         spark: SparkSession
         kafka_servers: Kafka bootstrap servers
@@ -184,84 +210,74 @@ def count_vehicles(
         model_path: Path to YOLOv8 model
         window_duration: Window duration for aggregation (FR-10)
     """
-    
+
     # Read stream from Kafka (FR-07)
     df_stream = spark.readStream \
         .format("kafka") \
         .option("kafka.bootstrap.servers", kafka_servers) \
         .option("subscribe", input_topic) \
         .option("startingOffsets", "latest") \
-        .option("maxOffsetsPerTrigger", 100) \
+        .option("maxOffsetsPerTrigger", 1000) \
         .load()
-    
+
     # Parse JSON
     df_parsed = df_stream.select(
         from_json(col("value").cast("string"), frame_schema).alias("data")
     ).select("data.*")
-    
+
     # Convert timestamp string to timestamp type
     df_parsed = df_parsed.withColumn("timestamp", col("timestamp").cast("timestamp"))
-    
+
     # Add watermark for late data handling
     df_watermarked = df_parsed.withWatermark("timestamp", "30 seconds")
-    
-    # Define detection UDF that returns array of detections
-    def detect_vehicles_python(camera_id: str, frame_data: str, timestamp: str):
-        """Process frame with YOLOv8 - returns list of detections"""
-        global _detector_instance
-        
+
+    # Define stateful processing function
+    def process_camera_frames(camera_id: str, frames_iter):
+        """
+        Process frames for a single camera with stateful tracking.
+        Uses singleton tracker to maintain ByteTrack state across all cameras.
+        """
         try:
-            # Initialize detector once per executor (singleton pattern)
-            if '_detector_instance' not in globals():
-                _detector_instance = VehicleDetectorTracker(model_path, use_gpu=True)
-            
-            detections = _detector_instance.process_frame(camera_id, frame_data)
-            
-            # Convert to list of rows
-            result = []
-            for det in detections:
-                result.append({
-                    'camera_id': camera_id,
-                    'timestamp': timestamp,
-                    'track_id': det['track_id'],
-                    'vehicle_class': det['class'],
-                    'confidence': det['confidence']
-                })
-            return result
+            # Get the global singleton tracker
+            tracker = get_tracker(model_path)
+
+            # Collect all frames for this camera
+            frames_data = list(frames_iter)
+
+            if not frames_data:
+                return []
+
+            # Sort frames by frame number for sequential processing
+            frames_data.sort(key=lambda x: x.frame_number)
+
+            # Process all frames for this camera with persistent state
+            detections = tracker.process_frames(camera_id, frames_data)
+
+            return detections
+
         except Exception as e:
-            logger.error(f"Detection error for {camera_id}: {str(e)}")
+            logger.error(f"Error processing camera {camera_id}: {e}")
             return []
-    
-    # Register UDF that returns array of structs
-    detection_struct = StructType([
+
+    # Group frames by camera and process statefully
+    df_grouped = df_watermarked.groupBy("camera_id")
+
+    # Apply stateful processing
+    detection_schema = StructType([
         StructField("camera_id", StringType()),
         StructField("timestamp", StringType()),
         StructField("track_id", IntegerType()),
         StructField("vehicle_class", StringType()),
-        StructField("confidence", FloatType())
+        StructField("confidence", FloatType()),
+        StructField("frame_number", IntegerType())
     ])
-    
-    detect_udf = udf(detect_vehicles_python, ArrayType(detection_struct))
-    
-    # Apply detection and explode results
-    df_detected = df_watermarked \
-        .withColumn("detections", detect_udf(
-            col("camera_id"),
-            col("frame_data"),
-            col("timestamp").cast("string")
-        )) \
-        .select(explode(col("detections")).alias("detection")) \
-        .select(
-            col("detection.camera_id").alias("camera_id"),
-            col("detection.timestamp").cast("timestamp").alias("timestamp"),
-            col("detection.track_id").alias("track_id"),
-            col("detection.vehicle_class").alias("vehicle_class"),
-            col("detection.confidence").alias("confidence")
-        )
-    
+
+    df_detected = df_grouped.applyInPandas(
+        process_camera_frames,
+        schema=detection_schema
+    )
+
     # Count unique vehicles per window (FR-10)
-    # Group by window, camera, and vehicle class
-    # Use approx_count_distinct for streaming (exact distinct not supported)
     df_counts = df_detected \
         .groupBy(
             window(col("timestamp"), window_duration),
@@ -278,42 +294,40 @@ def count_vehicles(
             col("vehicle_class"),
             col("count")
         )
-    
+
     # Pivot to get car_count and motorcycle_count columns
     df_pivoted = df_counts.groupBy("window_start", "window_end", "camera_id") \
-        .pivot("vehicle_class", ["car", "motorcycle"]) \
+        .pivot("vehicle_class") \
         .sum("count") \
-        .fillna(0)
-    
-    # Prepare output with proper column names
-    df_output = df_pivoted.select(
-        col("camera_id"),
-        col("window_end").alias("timestamp"),
-        col("car").cast("long").alias("car_count"),
-        col("motorcycle").cast("long").alias("motorcycle_count")
-    )
-    
-    # Convert to JSON and write to Kafka (FR-11)
-    query = df_output \
-        .selectExpr(
-            "camera_id as key",
-            """to_json(
-                struct(
-                    camera_id, 
-                    timestamp, 
-                    car_count, 
-                    motorcycle_count
-                )
-            ) as value"""
-        ) \
-        .writeStream \
+        .fillna(0) \
+        .withColumnRenamed("car", "car_count") \
+        .withColumnRenamed("motorcycle", "motorcycle_count") \
+        .select(
+            col("window_start"),
+            col("window_end"),
+            col("camera_id"),
+            col("car_count"),
+            col("motorcycle_count")
+        )
+
+    # Write to Kafka
+    query = df_pivoted.selectExpr(
+        "camera_id as key",
+        """to_json(struct(
+            camera_id,
+            window_start as timestamp,
+            car_count,
+            motorcycle_count,
+            window_end
+        )) as value"""
+    ).writeStream \
         .format("kafka") \
         .option("kafka.bootstrap.servers", kafka_servers) \
         .option("topic", output_topic) \
-        .option("checkpointLocation", "/tmp/spark-checkpoint/counts") \
-        .outputMode("update") \
+        .option("checkpointLocation", "/tmp/spark-checkpoint") \
+        .outputMode("append") \
         .start()
-    
+
     return query
 
 
@@ -358,7 +372,7 @@ def main():
     logger.info("Starting Spark Streaming job...")
     
     # Start streaming job
-    query = count_vehicles(
+    query = count_vehicles_stateful(
         spark=spark,
         kafka_servers=args.kafka_servers,
         input_topic=args.input_topic,

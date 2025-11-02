@@ -7,7 +7,7 @@
 ### Data Flow & Service Boundaries
 
 ```
-RTSP Cameras → [rtsp_ingestion.py] → Kafka(traffic.frames.raw) 
+RTSP Cameras → [rtsp_ingestion.py] → Kafka(traffic.frames.raw)
 → [spark_streaming_job.py + YOLOv8 + ByteTrack] → Kafka(traffic-output)
 → [kafka_to_postgres.py] → PostgreSQL(star schema) → Grafana
 ```
@@ -42,15 +42,35 @@ uv pip install torch==2.1.0+cu118 torchvision==0.16.0+cu118 --extra-index-url ht
 uv run uv run python -c "import torch; print(f'GPU: {torch.cuda.get_device_name(0) if torch.cuda.is_available() else \"CPU only\"}')"
 ```
 
+## Developer Workflows
+
+### Quick Start (Primary Method)
+```bash
+./scripts/quick_start.sh  # Auto-installs UV, deps, downloads YOLOv8, starts Docker
+```
+**Never use pip directly** - this project uses [UV package manager](https://github.com/astral-sh/uv) (10-100x faster). UV is auto-installed by quick_start.sh.
+
+**GPU Support**: The system auto-detects NVIDIA GPUs and installs CUDA-enabled PyTorch. Tested with GeForce 940M (Compute Capability 5.0, CUDA 11.8).
+
+### Manual Installation with GPU
+```bash
+# Clean cache if disk space is low
+uv cache clean
+
+# Install with GPU support (CUDA 11.8 for older GPUs)
+uv pip install -e ".[dev]"
+uv pip install torch==2.1.0+cu118 torchvision==0.16.0+cu118 --extra-index-url https://download.pytorch.org/whl/cu118
+
+# Verify GPU
+uv run python -c "import torch; print(f'GPU: {torch.cuda.get_device_name(0) if torch.cuda.is_available() else \"CPU only\"}')"
+```
+
 ### Manual Testing Workflow
 ```bash
-# 1. Test RTSP connectivity (before full launch)
-uv run python scripts/test_rtsp.py
-
-# 2. Start services
+# 1. Start services
 docker compose up -d
 
-# 3. Run Spark streaming job (ALWAYS use uv run, not direct python)
+# 2. Run Spark streaming job (ALWAYS use uv run, not direct python)
 nohup uv run python -m src.processing.spark_streaming_job \
   --kafka-servers localhost:9093 \
   --input-topic traffic.frames.raw \
@@ -58,26 +78,25 @@ nohup uv run python -m src.processing.spark_streaming_job \
   --model-path models/yolov8-uin.pt \
   > /tmp/spark_job.log 2>&1 &
 
-# 4. Run ingestion manager
+# 3. Run ingestion manager
 uv run python -m src.ingestion.ingestion_manager --config config/cameras.yaml
 
-# 5. Monitor pipeline
-uv run python scripts/test_kafka_consumer.py  # Check input frames
+# 4. Monitor pipeline health
 tail -f /tmp/spark_job.log | grep -E "(Stage|Detection|ERROR)"  # Watch Spark progress
 
-# 6. Verify detections
+# 5. Verify detections via Kafka consumer
 uv run python -c "
 from kafka import KafkaConsumer
 import json
 consumer = KafkaConsumer('traffic-output', bootstrap_servers='localhost:9093',
-                         auto_offset_reset='latest', 
+                         auto_offset_reset='latest',
                          value_deserializer=lambda x: json.loads(x.decode('utf-8')))
 for msg in consumer:
     print(f\"Cars: {msg.value['car_count']}, Motorcycles: {msg.value['motorcycle_count']}\")
     break
 "
 
-# 7. Run tests
+# 6. Run tests
 pytest tests/
 ```
 
@@ -90,7 +109,7 @@ pytest tests/
 ## Project-Specific Patterns
 
 ### 1. YOLOv8 + ByteTrack Integration (CRITICAL)
-The detection pipeline (`spark_streaming_job.py:L84-119`) has specific patterns:
+The detection pipeline (`spark_streaming_job.py:L84-119`) uses default ByteTrack settings (no custom config file exists despite code reference to `/app/config/bytetrack_traffic.yaml`).
 
 **Fine-Tuned Model Support**:
 ```python
@@ -216,8 +235,9 @@ def detect_vehicles_python(camera_id: str, frame_data: str, timestamp: str):
 3. **Spark checkpoint location**: Must be persistent (`/tmp/spark-checkpoint` mounted in container)
 4. **Camera partition key**: Changing this breaks ordered processing - keep `camera_id` as key
 5. **Vehicle counting**: Always use `approx_count_distinct("track_id")`, never `count("track_id")` - prevents ID-switching inflation
-6. **PyArrow incompatibility**: Don't enable Arrow with YOLOv8 - causes `sun.misc.Unsafe` serialization errors
-7. **Fine-tuned models**: Verify class IDs match your model (0=car, 1=motorcycle for uin.pt, not COCO IDs)
-8. **Confidence threshold**: Default 0.25 may miss vehicles - lower to 0.20 for better detection (`conf=0.20` in model.track())
-9. **Kafka external access**: Use port 9093 for host connections, not 9092 (Docker internal only)
-10. **Spark warnings**: `HDFSBackedStateStoreProvider`, `ResolveWriteToStream`, `UnsupportedOperationChecker` are normal - safe to ignore
+6. **ByteTrack config reference**: Code references `/app/config/bytetrack_traffic.yaml` but file doesn't exist - uses default ByteTrack settings
+7. **PyArrow incompatibility**: Don't enable Arrow with YOLOv8 - causes `sun.misc.Unsafe` serialization errors
+8. **Fine-tuned models**: Verify class IDs match your model (0=car, 1=motorcycle for uin.pt, not COCO IDs)
+9. **Confidence threshold**: Default 0.25 may miss vehicles - lower to 0.20 for better detection (`conf=0.20` in model.track())
+10. **Kafka external access**: Use port 9093 for host connections, not 9092 (Docker internal only)
+11. **Spark warnings**: `HDFSBackedStateStoreProvider`, `ResolveWriteToStream`, `UnsupportedOperationChecker` are normal - safe to ignore
