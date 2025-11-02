@@ -180,8 +180,24 @@ python src/storage/kafka_to_sqlserver.py \
 ### 9. Access Dashboards
 
 - **Grafana**: http://localhost:3000 (admin/admin)
-- **Kafka UI**: http://localhost:8080
+  - **Traffic Flow Analysis Dashboard** (auto-imported during quick start)
+  - Real-time vehicle counts, trends, and analytics
+  - Auto-refreshes every 30 seconds
 - **Spark UI**: http://localhost:8081
+
+### 10. Test Dashboard Integration
+
+After running `quick_start.sh`, test the dashboard setup:
+
+```bash
+./test_dashboard.sh
+```
+
+This will verify:
+- ✅ Grafana is running and accessible
+- ✅ PostgreSQL datasource is configured
+- ✅ Traffic dashboard is imported
+- ✅ Database connection is working
 
 ## 📊 Data Model
 

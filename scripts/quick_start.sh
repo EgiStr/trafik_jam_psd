@@ -135,7 +135,7 @@ echo -e "\n${BLUE}Creating Kafka topics...${NC}"
 sleep 5
 docker exec kafka kafka-topics --create \
     --bootstrap-server localhost:9092 \
-    --topic traffic-input \
+    --topic traffic.frames.raw \
     --partitions 2 \
     --replication-factor 1 \
     --if-not-exists > /dev/null 2>&1
@@ -148,6 +148,25 @@ docker exec kafka kafka-topics --create \
     --if-not-exists > /dev/null 2>&1
 
 echo -e "${GREEN}✓ Kafka topics created${NC}"
+
+# Check Grafana and import dashboard
+echo -e "\n${BLUE}Checking Grafana and importing dashboard...${NC}"
+sleep 5
+if curl -s http://localhost:3000/api/health > /dev/null 2>&1; then
+    echo -e "${GREEN}✓ Grafana is ready${NC}"
+    
+    # Import dashboard
+    echo -e "${BLUE}Importing traffic dashboard...${NC}"
+    if curl -s -X POST http://admin:admin@localhost:3000/api/dashboards/import \
+         -H "Content-Type: application/json" \
+         -d @grafana/dashboards/traffic_dashboard.json > /dev/null 2>&1; then
+        echo -e "${GREEN}✓ Dashboard imported successfully${NC}"
+    else
+        echo -e "${YELLOW}⚠ Dashboard import may have failed, but Grafana is running${NC}"
+    fi
+else
+    echo -e "${YELLOW}⚠ Grafana is starting...${NC}"
+fi
 
 # Display summary
 echo -e "\n${BLUE}========================================${NC}"
@@ -174,18 +193,21 @@ docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
 echo ""
 echo "📝 Next steps:"
 echo ""
-echo "  1. Configure cameras in config/cameras.yaml"
-echo "  2. Start ingestion:"
-echo "     python src/ingestion/ingestion_manager.py"
+echo "  1. Test dashboard integration:"
+echo "     ./test_dashboard.sh"
 echo ""
-echo "  3. Start Spark processing:"
+echo "  2. Configure cameras in config/cameras.yaml"
+echo "  3. Start ingestion:"
+echo "     uv run python src/ingestion/ingestion_manager.py"
+echo ""
+echo "  4. Start Spark processing:"
 echo "     docker exec spark-master spark-submit \\"
 echo "       --master spark://spark-master:7077 \\"
 echo "       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0 \\"
 echo "       /app/src/processing/spark_streaming_job.py"
 echo ""
-echo "  4. Start database sink:"
-echo "     python src/storage/kafka_to_sqlserver.py"
+echo "  5. Start database sink:"
+echo "     uv run python src/storage/kafka_to_postgres.py"
 echo ""
 echo "For more details, see docs/GETTING_STARTED.md"
 echo ""
