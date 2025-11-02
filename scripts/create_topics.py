@@ -37,6 +37,15 @@ def create_topics(bootstrap_servers: str = "localhost:9093"):
             }
         ),
         NewTopic(
+            name="traffic.detections",
+            num_partitions=3,
+            replication_factor=1,
+            topic_configs={
+                'retention.ms': '86400000',  # 24 hours
+                'compression.type': 'snappy'
+            }
+        ),
+        NewTopic(
             name="traffic.counts",
             num_partitions=3,
             replication_factor=1,

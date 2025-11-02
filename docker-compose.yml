@@ -150,6 +150,25 @@ services:
       - "max_connections=50"
 
   # =====================================================
+  # Redis (State Persistence for ByteTrack)
+  # Lightweight in-memory store for tracker state
+  # =====================================================
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - traffic-network
+    volumes:
+      - redis-data:/data
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru
+
+  # =====================================================
   # Grafana (Visualization) - Lightweight
   # Minimal plugins, reduced memory
   # =====================================================
@@ -186,5 +205,6 @@ volumes:
   zookeeper-logs:
   kafka-data:
   postgres-data:
+  redis-data:
   grafana-data:
   spark-checkpoint:

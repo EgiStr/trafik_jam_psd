@@ -1,43 +1,18 @@
-# Camera-specific ByteTrack Configuration
-# Optimized for traffic monitoring with stateful processing
+# Ultralytics 🚀 AGPL-3.0 License - https://ultralytics.com/license
 
-tracker_type: bytetrack  # tracker type, ['botsort', 'bytetrack']
+# ByteTrack tracker defaults for traffic monitoring
+# Compatible with YOLOv8 ByteTrack implementation
 
-# ReID model related (disabled for traffic monitoring)
-reid_weights: null  # ReID model path, set to null to disable reid
-reid_model_index: 0  # ReID model index in the model list
+tracker_type: bytetrack
 
-# Track buffer settings (increased for stability)
-track_high_thresh: 0.6  # threshold for the first association (increased)
-track_low_thresh: 0.1   # threshold for the second association
-new_track_thresh: 0.7   # threshold for a new track (increased)
+# Tracking thresholds optimized for traffic
+track_high_thresh: 0.25
+track_low_thresh: 0.1
+new_track_thresh: 0.25
 
-# Track buffer settings (increased for stability)
-track_buffer: 60  # buffer for track death (increased from default 30)
+# Track buffer (frames to keep lost tracks alive)
+track_buffer: 60
 
-# Matching settings (more conservative)
-match_thresh: 0.8  # threshold for matching between frames
-
-# Frame rate settings (match camera FPS)
-frame_rate: 15  # frame rate for tracking (adjust based on camera FPS)
-
-# Minimum track length (new tracks must persist for at least this many frames)
-min_track_length: 3
-
-# Maximum age of a track without update
-max_age: 60  # increased from default 30
-
-# Minimum confidence for track initialization
-min_confidence: 0.3  # increased from default 0.1
-
-# Kalman filter settings (more stable)
-kalman_filter: True
-kalman_process_noise: 0.03  # process noise for Kalman filter
-kalman_measurement_noise: 0.1  # measurement noise for Kalman filter
-
-# Appearance feature settings (disabled for speed)
-use_appearance: False  # disable appearance features for traffic monitoring
-
-# Debug settings
-verbose: False</content>
-<parameter name="filePath">/mnt/2A28ACA028AC6C8F/Programming/bigdata/psd/trafik_jam/config/bytetrack_traffic.yaml
+# Matching threshold
+match_thresh: 0.8
+fuse_score: true

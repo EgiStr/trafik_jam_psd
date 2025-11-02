@@ -30,21 +30,37 @@ Real-time traffic flow analysis system using **Kappa Architecture** for ITERA ca
 
 ## 🏗️ Architecture
 
+### Version 2.1 - Separated Services Architecture
+
+**New Architecture**: StatefulTracker service + Redis persistence for stable tracking
+
 ```
-[CCTV RTSP] → [Ingestion (OpenCV)] → [Kafka] → [Spark + YOLOv8 + ByteTrack] 
+[CCTV RTSP] → [Ingestion (OpenCV)] → [Kafka: frames.raw]
                                          ↓
-                                   [PostgreSQL] → [Grafana Dashboard]
+[StatefulTracker Service] → [Kafka: detections] → [Spark Aggregation] → [PostgreSQL]
+    ↑                                                ↓
+[Redis (State Persistence)]                   [Grafana Dashboard]
 ```
 
-### Kappa Architecture Components
+### Separated Services Components
 
 | Layer | Technology | Purpose |
 |-------|-----------|---------|
-| **Ingestion** | Python + OpenCV | Read RTSP streams, encode frames |
-| **Buffering** | Apache Kafka | Durable message queue with 6h retention |
-| **Processing** | Spark Streaming + YOLOv8 + ByteTrack | Vehicle detection & tracking |
-| **Storage** | PostgreSQL | Star schema data mart for analytics |
+| **Ingestion** | Python + OpenCV | Read RTSP streams, encode frames to Kafka |
+| **Stateful Tracking** | Python + YOLOv8 + ByteTrack + Redis | Persistent object tracking with state recovery |
+| **Buffering** | Apache Kafka | Durable message queues (frames.raw, detections) |
+| **Aggregation** | Spark Streaming | Stateless aggregation, direct PostgreSQL writes |
+| **State Storage** | Redis | ByteTrack state persistence across restarts |
+| **Data Warehouse** | PostgreSQL | Star schema for analytics |
 | **Visualization** | Grafana | Real-time dashboards |
+
+### Key Improvements in v2.1
+
+- **🔄 Persistent State**: Redis-backed ByteTrack state prevents ID switching
+- **📦 Separated Concerns**: Tracking ≠ Aggregation for better scalability  
+- **⚡ Direct Database Writes**: Spark writes directly to PostgreSQL (no extra service)
+- **🛡️ Fault Tolerance**: State recovery from Redis on service restart
+- **🎯 Stable Tracking**: Camera-specific ID offsets prevent collisions
 
 ## 📋 Prerequisites
 

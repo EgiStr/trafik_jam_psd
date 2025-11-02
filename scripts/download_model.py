@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-Download YOLOv8 Model
-Downloads pre-trained YOLOv8 model for vehicle detection.
+Download YOLOv11 Model
+Downloads pre-trained YOLOv11 model for vehicle detection.
 """
 
 import os
 from pathlib import Path
 from ultralytics import YOLO
 
-def download_model(model_name: str = "yolov8n.pt", models_dir: str = "models"):
+def download_model(model_name: str = "yolo11n.pt", models_dir: str = "models"):
     """
-    Download YOLOv8 model.
+    Download YOLOv11 model.
     
     Args:
-        model_name: Model variant (yolov8n, yolov8s, yolov8m, yolov8l, yolov8x)
+        model_name: Model variant (yolo11n, yolo11s, yolo11m, yolo11l, yolo11x)
         models_dir: Directory to save the model
     """
     # Create models directory
@@ -22,7 +22,7 @@ def download_model(model_name: str = "yolov8n.pt", models_dir: str = "models"):
     
     model_path = models_path / model_name
     
-    print(f"Downloading YOLOv8 model: {model_name}")
+    print(f"Downloading YOLOv11 model: {model_name}")
     print(f"Saving to: {model_path}")
     
     # Download model (this will automatically download if not present)
@@ -54,12 +54,12 @@ def download_model(model_name: str = "yolov8n.pt", models_dir: str = "models"):
 if __name__ == "__main__":
     import argparse
     
-    parser = argparse.ArgumentParser(description="Download YOLOv8 model")
+    parser = argparse.ArgumentParser(description="Download YOLOv11 model")
     parser.add_argument(
         "--model",
-        default="yolov8n.pt",
-        choices=["yolov8n.pt", "yolov8s.pt", "yolov8m.pt", "yolov8l.pt", "yolov8x.pt"],
-        help="YOLOv8 model variant (n=nano, s=small, m=medium, l=large, x=extra-large)"
+        default="yolo11n.pt",
+        choices=["yolo11n.pt", "yolo11s.pt", "yolo11m.pt", "yolo11l.pt", "yolo11x.pt"],
+        help="YOLOv11 model variant (n=nano, s=small, m=medium, l=large, x=extra-large)"
     )
     parser.add_argument(
         "--models-dir",

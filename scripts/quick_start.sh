@@ -91,7 +91,7 @@ echo -e "${GREEN}✓ Python dependencies installed${NC}"
 
 # Download YOLOv8 model
 echo -e "\n${YELLOW}[7/7]${NC} Downloading YOLOv8 model..."
-if [ ! -f "models/yolov8n.pt" ]; then
+if [ ! -f "models/yolov8-uin.pt" ]; then
     python scripts/download_model.py
     echo -e "${GREEN}✓ YOLOv8 model downloaded${NC}"
 else
@@ -109,7 +109,7 @@ sleep 10
 
 # Check service health
 echo -e "\n${BLUE}Checking service health...${NC}"
-SERVICES=("zookeeper" "kafka" "spark-master" "spark-worker" "postgres" "grafana")
+SERVICES=("zookeeper" "kafka" "spark-master" "spark-worker" "postgres" "redis" "grafana")
 ALL_RUNNING=true
 
 for service in "${SERVICES[@]}"; do
@@ -133,20 +133,7 @@ fi
 # Create Kafka topics
 echo -e "\n${BLUE}Creating Kafka topics...${NC}"
 sleep 5
-docker exec kafka kafka-topics --create \
-    --bootstrap-server localhost:9092 \
-    --topic traffic.frames.raw \
-    --partitions 2 \
-    --replication-factor 1 \
-    --if-not-exists > /dev/null 2>&1
-
-docker exec kafka kafka-topics --create \
-    --bootstrap-server localhost:9092 \
-    --topic traffic-output \
-    --partitions 2 \
-    --replication-factor 1 \
-    --if-not-exists > /dev/null 2>&1
-
+python scripts/create_topics.py --bootstrap-servers localhost:9092
 echo -e "${GREEN}✓ Kafka topics created${NC}"
 
 # Check Grafana and import dashboard
@@ -193,21 +180,15 @@ docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
 echo ""
 echo "📝 Next steps:"
 echo ""
-echo "  1. Test dashboard integration:"
-echo "     ./test_dashboard.sh"
+echo "  1. Configure cameras in config/cameras.yaml"
+echo "  2. Start ingestion:"
+echo "     echo "🔄 Starting Ingestion Manager..." && nohup uv run python src/ingestion/ingestion_manager.py > /tmp/ingestion.log 2>&1 & echo "✅ Ingestion Manager started" && echo "   📝 Logs: tail -f /tmp/ingestion.log"
 echo ""
-echo "  2. Configure cameras in config/cameras.yaml"
-echo "  3. Start ingestion:"
-echo "     uv run python src/ingestion/ingestion_manager.py"
+echo "  3. Start tracker service (ByteTrack with Redis):"
+echo "     echo "🔄 Starting Tracker Service with YOLOv11 fine-tuned model..." && nohup uv run python -m src.tracker.tracker_service --kafka-servers localhost:9093 --input-topic traffic.frames.raw --output-topic traffic.detections --redis-host localhost --redis-port 6379 --model-path models/yolov11_finetuned.pt > /tmp/tracker.log 2>&1 & echo "✅ Tracker Service started" && sleep 2"
 echo ""
-echo "  4. Start Spark processing:"
-echo "     docker exec spark-master spark-submit \\"
-echo "       --master spark://spark-master:7077 \\"
-echo "       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0 \\"
-echo "       /app/src/processing/spark_streaming_job.py"
-echo ""
-echo "  5. Start database sink:"
-echo "     uv run python src/storage/kafka_to_postgres.py"
+echo "  4. Start Spark aggregation (writes directly to PostgreSQL):"
+echo "     pkill -f aggregation_job && sleep 2 && echo "🔄 Restarting Spark Aggregation Job with fixed config..." && nohup uv run python -m src.processing.aggregation_job --kafka-servers localhost:9093 --input-topic traffic.detections > /tmp/aggregation.log 2>&1 & echo "✅ Spark Aggregation Job restarted" && echo "   📝 Logs: tail -f /tmp/aggregation.log""
 echo ""
 echo "For more details, see docs/GETTING_STARTED.md"
 echo ""

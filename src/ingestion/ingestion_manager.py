@@ -7,7 +7,13 @@ import yaml
 import logging
 import multiprocessing
 from typing import List, Dict
-from rtsp_ingestion import RTSPIngestion
+import sys
+import os
+
+# Add src to path for imports
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
+
+from src.ingestion.rtsp_ingestion import RTSPIngestion
 
 logging.basicConfig(
     level=logging.INFO,
