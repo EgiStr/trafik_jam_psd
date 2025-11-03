@@ -36,6 +36,8 @@ dependencies = [
     "redis>=7.0.1",
     "python-snappy>=0.7.3",
     "lz4>=4.4.4",
+    "gputil>=1.4.0",
+    "onnxruntime>=1.20.1",
 ]
 
 [project.optional-dependencies]
