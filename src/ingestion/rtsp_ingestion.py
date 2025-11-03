@@ -9,6 +9,7 @@ import json
 import time
 import logging
 import base64
+import lz4.frame
 from datetime import datetime
 from typing import Optional, Dict
 from kafka import KafkaProducer
@@ -98,13 +99,13 @@ class RTSPIngestion:
     
     def encode_frame(self, frame: np.ndarray) -> Optional[str]:
         """
-        Encode frame to JPEG and convert to base64 string.
+        Encode frame to JPEG and compress with LZ4 (fallback to Base64).
         
         Args:
             frame: OpenCV frame (numpy array)
             
         Returns:
-            Base64 encoded JPEG string or None if encoding fails
+            LZ4-compressed Base64 encoded JPEG string or None if encoding fails
         """
         try:
             # Encode frame to JPEG
@@ -115,9 +116,20 @@ class RTSPIngestion:
                 logger.error("Failed to encode frame to JPEG")
                 return None
             
-            # Convert to base64 string
-            frame_base64 = base64.b64encode(encoded_frame).decode('utf-8')
-            return frame_base64
+            # Try LZ4 compression first, fallback to Base64
+            try:
+                compressed_frame = lz4.frame.compress(
+                    encoded_frame.tobytes(),
+                    compression_level=lz4.frame.COMPRESSIONLEVEL_MINHC,
+                    content_checksum=True
+                )
+                frame_data = base64.b64encode(compressed_frame).decode('utf-8')
+                logger.debug("Frame compressed with LZ4")
+            except Exception as lz4_error:
+                logger.warning(f"LZ4 compression failed, falling back to Base64: {lz4_error}")
+                frame_data = base64.b64encode(encoded_frame).decode('utf-8')
+            
+            return frame_data
             
         except Exception as e:
             logger.error(f"Error encoding frame: {e}")

@@ -19,7 +19,10 @@
 ### 3. **Missing Configuration**
 **Problem**: Code referenced non-existent `/app/config/bytetrack_traffic.yaml`.
 
-**Fix**: Created optimized ByteTrack config with conservative parameters for traffic monitoring.
+**Fix**: Created optimized ByteTrack config with **ECCV 2022 optimal parameters** for stable ID switching:
+- `track_thresh: 0.5` (main tracking threshold)
+- `track_buffer: 30` (frames to keep lost tracks)
+- `match_thresh: 0.8` (IoU threshold for associations)
 
 ## 🏗️ New Architecture: Stateful Kappa Processing
 

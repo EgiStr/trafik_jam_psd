@@ -2,17 +2,18 @@
 
 # ByteTrack tracker defaults for traffic monitoring
 # Compatible with YOLOv8 ByteTrack implementation
+# Optimized parameters from official ByteTrack ECCV 2022 paper
 
 tracker_type: bytetrack
 
-# Tracking thresholds optimized for traffic
-track_high_thresh: 0.25
-track_low_thresh: 0.1
-new_track_thresh: 0.25
+# Optimal tracking thresholds for stable ID switching (ECCV 2022)
+track_high_thresh: 0.5  # track_thresh - main threshold for track activation
+track_low_thresh: 0.1   # low threshold for second association
+new_track_thresh: 0.6   # track_thresh + 0.1 for new track initialization
 
-# Track buffer (frames to keep lost tracks alive)
-track_buffer: 60
+# Optimal track buffer for stable tracking (ECCV 2022)
+track_buffer: 30  # frames to keep lost tracks alive
 
-# Matching threshold
-match_thresh: 0.8
+# Optimal matching threshold for stable associations (ECCV 2022)
+match_thresh: 0.8  # IoU threshold for track-to-detection matching
 fuse_score: true

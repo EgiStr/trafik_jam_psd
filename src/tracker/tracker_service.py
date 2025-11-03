@@ -10,6 +10,7 @@ import pickle
 import logging
 import signal
 import sys
+import lz4.frame
 from datetime import datetime
 from typing import Dict, List, Optional
 import time
@@ -39,6 +40,12 @@ class RedisStatefulTracker:
         self.model_path = model_path
         self.redis_host = redis_host
         self.redis_port = redis_port
+
+        # Circuit breaker for Redis failures
+        self.redis_circuit_open = False
+        self.redis_failure_count = 0
+        self.redis_last_failure_time = 0
+        self.redis_circuit_timeout = 30  # seconds
 
         # Initialize Redis connection with connection pooling and retry logic
         self.redis_client = redis.Redis(
@@ -77,15 +84,43 @@ class RedisStatefulTracker:
         try:
             self.redis_client.ping()
             logger.info("Redis connection established successfully")
+            # Reset circuit breaker on successful connection
+            self.redis_circuit_open = False
+            self.redis_failure_count = 0
         except redis.ConnectionError as e:
             logger.error(f"Failed to connect to Redis: {e}")
+            self._handle_redis_failure()
             raise RuntimeError("Redis connection required for stateful tracking") from e
         except Exception as e:
             logger.error(f"Unexpected Redis error: {e}")
             raise
 
+    def _handle_redis_failure(self):
+        """Handle Redis connection failures with circuit breaker pattern."""
+        self.redis_failure_count += 1
+        self.redis_last_failure_time = time.time()
+        
+        if self.redis_failure_count >= 3:
+            self.redis_circuit_open = True
+            logger.warning(f"Redis circuit breaker opened after {self.redis_failure_count} failures")
+        
+    def _is_redis_available(self) -> bool:
+        """Check if Redis is available considering circuit breaker."""
+        if self.redis_circuit_open:
+            # Check if circuit timeout has passed
+            if time.time() - self.redis_last_failure_time > self.redis_circuit_timeout:
+                self.redis_circuit_open = False
+                logger.info("Redis circuit breaker reset, attempting reconnection")
+                return True
+            return False
+        return True
+
     def _load_camera_offsets(self):
         """Load camera offsets from Redis with error handling."""
+        if not self._is_redis_available():
+            logger.warning("Redis unavailable, skipping camera offsets load")
+            return
+            
         try:
             offsets_data = self.redis_client.get("camera_offsets")
             if offsets_data:
@@ -96,6 +131,7 @@ class RedisStatefulTracker:
                 logger.info(f"Loaded {len(self.camera_offsets)} camera offsets from Redis")
         except redis.ConnectionError:
             logger.warning("Redis connection lost while loading camera offsets")
+            self._handle_redis_failure()
         except pickle.PickleError as e:
             logger.error(f"Failed to deserialize camera offsets: {e}")
         except Exception as e:
@@ -103,12 +139,17 @@ class RedisStatefulTracker:
 
     def _save_camera_offsets(self):
         """Save camera offsets to Redis with retry logic."""
+        if not self._is_redis_available():
+            logger.warning("Redis unavailable, skipping camera offsets save")
+            return
+            
         max_retries = 3
         for attempt in range(max_retries):
             try:
                 self.redis_client.set("camera_offsets", pickle.dumps(self.camera_offsets))
                 return
             except redis.ConnectionError:
+                self._handle_redis_failure()
                 if attempt < max_retries - 1:
                     logger.warning(f"Redis connection lost, retrying save camera offsets (attempt {attempt + 1})")
                     time.sleep(0.1 * (2 ** attempt))  # Exponential backoff
@@ -199,8 +240,15 @@ class RedisStatefulTracker:
             List of detections with stable track IDs
         """
         try:
-            # Decode frame
-            frame_bytes = base64.b64decode(frame_data)
+            # Decode frame (try LZ4 first, fallback to Base64)
+            try:
+                compressed_bytes = base64.b64decode(frame_data)
+                frame_bytes = lz4.frame.decompress(compressed_bytes)
+                logger.debug("Frame decompressed with LZ4")
+            except Exception as lz4_error:
+                logger.debug(f"LZ4 decompression failed, trying Base64: {lz4_error}")
+                frame_bytes = base64.b64decode(frame_data)
+            
             nparr = np.frombuffer(frame_bytes, np.uint8)
             frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
 
@@ -215,7 +263,7 @@ class RedisStatefulTracker:
             # Run YOLOv11 detection with ByteTrack (fine-tuned for cars and motorbikes only)
             results = self.model.track(
                 source=frame,
-                tracker="bytetrack.yaml",  # Use default ByteTrack config
+                tracker="config/bytetrack_traffic.yaml",  # Use optimized ByteTrack config with ECCV 2022 parameters
                 persist=True,  # YOLO manages tracker state internally across frames
                 conf=0.25,
                 iou=0.7,
