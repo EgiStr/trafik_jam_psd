@@ -147,7 +147,7 @@ def create_spark_session() -> SparkSession:
     spark = SparkSession.builder \
         .appName("TrafficAggregation") \
         .config("spark.jars.packages",
-                "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0") \
+                "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0,org.postgresql:postgresql:42.7.3") \
         .config("spark.sql.streaming.checkpointLocation",
                 "/tmp/spark-aggregation-checkpoint") \
         .config("spark.executor.memory", "2g") \

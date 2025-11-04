@@ -131,29 +131,29 @@ else
 fi
 
 # Create Kafka topics
-echo -e "\n${BLUE}Creating Kafka topics...${NC}"
-sleep 5
-python scripts/create_topics.py --bootstrap-servers localhost:9092
-echo -e "${GREEN}✓ Kafka topics created${NC}"
+# echo -e "\n${BLUE}Creating Kafka topics...${NC}"
+# sleep 5
+# python scripts/create_topics.py --bootstrap-servers localhost:9092
+# echo -e "${GREEN}✓ Kafka topics created${NC}"
 
 # Check Grafana and import dashboard
-echo -e "\n${BLUE}Checking Grafana and importing dashboard...${NC}"
-sleep 5
-if curl -s http://localhost:3000/api/health > /dev/null 2>&1; then
-    echo -e "${GREEN}✓ Grafana is ready${NC}"
+# echo -e "\n${BLUE}Checking Grafana and importing dashboard...${NC}"
+# sleep 5
+# if curl -s http://localhost:3000/api/health > /dev/null 2>&1; then
+#     echo -e "${GREEN}✓ Grafana is ready${NC}"
     
-    # Import dashboard
-    echo -e "${BLUE}Importing traffic dashboard...${NC}"
-    if curl -s -X POST http://admin:admin@localhost:3000/api/dashboards/import \
-         -H "Content-Type: application/json" \
-         -d @grafana/dashboards/traffic_dashboard.json > /dev/null 2>&1; then
-        echo -e "${GREEN}✓ Dashboard imported successfully${NC}"
-    else
-        echo -e "${YELLOW}⚠ Dashboard import may have failed, but Grafana is running${NC}"
-    fi
-else
-    echo -e "${YELLOW}⚠ Grafana is starting...${NC}"
-fi
+#     # Import dashboard
+#     echo -e "${BLUE}Importing traffic dashboard...${NC}"
+#     if curl -s -X POST http://admin:admin@localhost:3000/api/dashboards/import \
+#          -H "Content-Type: application/json" \
+#          -d @grafana/dashboards/traffic_dashboard.json > /dev/null 2>&1; then
+#         echo -e "${GREEN}✓ Dashboard imported successfully${NC}"
+#     else
+#         echo -e "${YELLOW}⚠ Dashboard import may have failed, but Grafana is running${NC}"
+#     fi
+# else
+#     echo -e "${YELLOW}⚠ Grafana is starting...${NC}"
+# fi
 
 # Display summary
 echo -e "\n${BLUE}========================================${NC}"
