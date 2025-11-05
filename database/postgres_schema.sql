@@ -1,3 +1,4 @@
+
 -- PostgreSQL Schema for Traffic Analytics
 -- Lightweight version for laptop deployment
 -- Database: traffic_analytics

@@ -1,9 +1,13 @@
-# Cameras Configuration
-# Configure your CCTV cameras here
+# Cameras Configuration (Edge Architecture v3.0)
+# Configure your CCTV cameras with edge intelligence parameters
 
 kafka:
   bootstrap_servers: "localhost:9093"  # Use 9093 for host access, 9092 for Docker internal
-  topic: "traffic.frames.raw"
+  topic: "traffic.detections"  # Edge publishes detection metadata, not frames
+
+redis:
+  host: "localhost"
+  port: 6379
 
 cameras:
   - camera_id: "CCTV-GATE-01"
@@ -12,6 +16,10 @@ cameras:
     fps: 24
     location: "Main Gate - Entry"
     enabled: true
+    # Edge intelligence parameters
+    model_path: "models/yolov11_finetuned.pt"
+    line_position: 0.6  # Virtual line at 60% of frame height (0.0-1.0)
+    line_margin: 20  # Pixels margin for line crossing detection
 
 
   # Add more cameras as needed
@@ -21,3 +29,7 @@ cameras:
   #   fps: 15
   #   location: "Location"
   #   enabled: true
+  #   model_path: "models/yolov11_finetuned.pt"
+  #   line_position: 0.6
+  #   line_margin: 20
+
