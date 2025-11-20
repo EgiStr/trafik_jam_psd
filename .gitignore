@@ -45,7 +45,6 @@ uv.lock
 *.log
 
 # Models
-models/*.pt
 !models/.gitkeep
 
 # Data
