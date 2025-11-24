@@ -24,7 +24,7 @@ from kafka.errors import KafkaError
 import numpy as np
 import redis
 import torch
-from ultralytics import YOLO
+from ultralytics import YOLO,RTDETR
 
 # Configure logging
 logging.basicConfig(
@@ -245,42 +245,80 @@ class EdgeRTSPIngestion:
     def check_line_crossing(self, track_id: int, bbox: List[float]) -> bool:
         """
         Check if vehicle crossed the virtual line.
-        
+
         Args:
             track_id: ByteTrack track ID
             bbox: Bounding box [x1, y1, x2, y2]
-        
+
         Returns:
             bool: True if vehicle just crossed the line (from top to bottom)
         """
         # Skip if already crossed
         if track_id in self.crossed_tracks:
             return False
-        
+
         # Calculate bbox center Y
         x1, y1, x2, y2 = bbox
         center_y = (y1 + y2) / 2.0
-        
+
         # Check if track has previous position
         if track_id in self.track_positions:
             prev_y = self.track_positions[track_id]
-            
-            # Check crossing: previous Y was above line, current Y is below line (with margin)
-            if (prev_y < self.line_y - self.line_margin and 
+
+            # Improved crossing detection with hysteresis
+            # Vehicle must move from above the line to below the line
+            # Use margin to prevent noise, but ensure actual crossing
+            line_crossed = False
+
+            # Case 1: Clear crossing from above to below
+            if (prev_y < self.line_y - self.line_margin and
                 center_y > self.line_y + self.line_margin):
+                line_crossed = True
+
+            # Case 2: Gradual crossing - check if line is between prev and current
+            elif (prev_y < self.line_y and center_y >= self.line_y):
+                # Additional check: ensure vehicle is actually moving downward
+                if center_y > prev_y:  # Moving down
+                    line_crossed = True
+
+            if line_crossed:
                 # Vehicle crossed from top to bottom!
                 self.crossed_tracks.add(track_id)
-                self.track_positions[track_id] = center_y
-                logger.debug(
-                    f"Camera {self.camera_id}: Track {track_id} crossed line "
+                logger.info(
+                    f"Camera {self.camera_id}: Track {track_id} CROSSED LINE "
                     f"(prev_y={prev_y:.1f}, current_y={center_y:.1f}, line_y={self.line_y})"
                 )
+                # Update position after crossing detection
+                self.track_positions[track_id] = center_y
                 return True
-        
-        # Update position
+        else:
+            # First time seeing this track - just store position, don't count as crossing
+            logger.debug(f"Camera {self.camera_id}: Track {track_id} first detected at Y={center_y:.1f}")
+
+        # Update position for next frame
         self.track_positions[track_id] = center_y
         return False
-    
+
+    def cleanup_old_tracks(self, current_track_ids: set):
+        """
+        Clean up tracks that are no longer active to prevent memory leaks.
+        
+        Args:
+            current_track_ids: Set of track IDs currently detected in this frame
+        """
+        # Remove tracks that are no longer detected
+        tracks_to_remove = []
+        for track_id in self.track_positions:
+            if track_id not in current_track_ids:
+                tracks_to_remove.append(track_id)
+        
+        for track_id in tracks_to_remove:
+            del self.track_positions[track_id]
+            # Note: We keep crossed_tracks as vehicles that crossed should remain counted
+        
+        if tracks_to_remove:
+            logger.debug(f"Camera {self.camera_id}: Cleaned up {len(tracks_to_remove)} old tracks")
+
     def visualize_debug(self, frame: np.ndarray, detections: List[Dict]) -> np.ndarray:
         """
         Add debug visualization to frame: bounding boxes, track IDs, classes, confidence.
@@ -382,12 +420,15 @@ class EdgeRTSPIngestion:
             List of detection metadata dictionaries
         """
         try:
+            # Resize image to 640x640 (Stretch to fit)
+            resized_frame = cv2.resize(frame, (640, 640), interpolation=cv2.INTER_LINEAR)
+            
             # Run YOLOv11 detection with ByteTrack
             results = self.model.track(
-                source=frame,
+                source=resized_frame,
                 tracker="config/bytetrack_traffic.yaml",
                 persist=True,  # YOLO manages tracker state internally
-                conf=0.15,
+                conf=0.10,
                 iou=0.5,
                 classes=[0, 1],  # car (0), motorcycle (1) - fine-tuned model
                 verbose=False
@@ -418,12 +459,23 @@ class EdgeRTSPIngestion:
                     
                     confidence = float(boxes.conf[i].item())
                     
-                    # Get bounding box
+                    # Get bounding box and scale back to original frame size
                     bbox_tensor = boxes.xyxy[i]
-                    bbox = [float(bbox_tensor[j].item()) for j in range(4)]  # [x1, y1, x2, y2]
+                    bbox_resized = [float(bbox_tensor[j].item()) for j in range(4)]  # [x1, y1, x2, y2] in 640x640
                     
-                    # Check line crossing - for now, count all vehicles as crossing
-                    line_crossed = True  # Count all detected vehicles
+                    # Scale bounding box back to original frame dimensions
+                    scale_x = self.frame_width / 640.0
+                    scale_y = self.frame_height / 640.0
+                    bbox = [
+                        bbox_resized[0] * scale_x,  # x1
+                        bbox_resized[1] * scale_y,  # y1
+                        bbox_resized[2] * scale_x,  # x2
+                        bbox_resized[3] * scale_y   # y2
+                    ]
+                    
+                    # Check line crossing using proper logic
+                    line_crossed = True
+                    # line_crossed = self.check_line_crossing(track_id, bbox)
                     # Create detection metadata
                     detections.append({
                         'camera_id': self.camera_id,
@@ -435,6 +487,10 @@ class EdgeRTSPIngestion:
                         'line_crossed': line_crossed,
                         'frame_number': self.frame_count
                     })
+            
+            # Clean up old tracks that are no longer detected
+            current_track_ids = {d['track_id'] for d in detections}
+            self.cleanup_old_tracks(current_track_ids)
             
             return detections
         

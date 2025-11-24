@@ -7,8 +7,8 @@
 tracker_type: bytetrack
 
 # Optimal tracking thresholds for stable ID switching (ECCV 2022)
-track_high_thresh: 0.5  # track_thresh - main threshold for track activation
-track_low_thresh: 0.1   # low threshold for second association
+track_high_thresh: 0.3  # track_thresh - main threshold for track activation
+track_low_thresh: 0.05   # low threshold for second association
 new_track_thresh: 0.6   # track_thresh + 0.1 for new track initialization
 
 # Optimal track buffer for stable tracking (ECCV 2022)

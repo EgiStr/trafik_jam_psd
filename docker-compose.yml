@@ -55,11 +55,11 @@ services:
           memory: 1G
 
   # =====================================================
-  # Apache Spark Master (Lightweight)
-  # Reduced memory allocation for laptop
+  # Apache Spark Master (Official Apache Image)
+  # Using official Apache Spark Docker image for better compatibility
   # =====================================================
   spark-master:
-    image: bitnami/spark:3.5.0
+    image: apache/spark:3.5.0
     container_name: spark-master
     environment:
       - SPARK_MODE=master
@@ -67,57 +67,52 @@ services:
       - SPARK_RPC_ENCRYPTION_ENABLED=no
       - SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED=no
       - SPARK_SSL_ENABLED=no
-      - SPARK_DAEMON_MEMORY=512m
     ports:
       - "8081:8080"  # Spark Master Web UI
       - "7077:7077"  # Spark Master Port
     networks:
       - traffic-network
     volumes:
-      - ./src:/app/src
-      - ./models:/app/models
-      - ./config:/app/config
+      - ./src:/opt/spark/work/src
+      - ./models:/opt/spark/work/models
+      - ./config:/opt/spark/work/config
       - spark-checkpoint:/tmp/spark-checkpoint
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
     deploy:
       resources:
         limits:
           memory: 1G
 
   # =====================================================
-  # Apache Spark Worker (Lightweight)
-  # Reduced to 2GB memory, 1 core
-  # GPU support available via host system (not container)
+  # Apache Spark Worker (Official Apache Image)
+  # Using official Apache Spark Docker image for better compatibility
   # =====================================================
   spark-worker:
-    image: bitnami/spark:3.5.0
+    image: apache/spark:3.5.0
     container_name: spark-worker
     depends_on:
       - spark-master
     environment:
       - SPARK_MODE=worker
       - SPARK_MASTER_URL=spark://spark-master:7077
-      - SPARK_WORKER_MEMORY=2G  # Reduced from 4G
-      - SPARK_WORKER_CORES=1     # Reduced from 2
+      - SPARK_WORKER_MEMORY=2G
+      - SPARK_WORKER_CORES=1
       - SPARK_RPC_AUTHENTICATION_ENABLED=no
       - SPARK_RPC_ENCRYPTION_ENABLED=no
       - SPARK_LOCAL_STORAGE_ENCRYPTION_ENABLED=no
       - SPARK_SSL_ENABLED=no
-      - SPARK_DAEMON_MEMORY=1536m
     networks:
       - traffic-network
     volumes:
-      - ./src:/app/src
-      - ./models:/app/models
-      - ./config:/app/config
+      - ./src:/opt/spark/work/src
+      - ./models:/opt/spark/work/models
+      - ./config:/opt/spark/work/config
       - spark-checkpoint:/tmp/spark-checkpoint
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
     deploy:
       resources:
         limits:
           memory: 2G
-    # Uncomment below for GPU support (requires nvidia-container-toolkit)
-    # runtime: nvidia
-    # environment:
-    #   - NVIDIA_VISIBLE_DEVICES=all
 
   # =====================================================
   # PostgreSQL (Lightweight Database)
