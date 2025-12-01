@@ -1,905 +1,1430 @@
 {
-  "dashboard": {
-    "id": null,
-    "uid": "traffic-analytics-pro-v2",
-    "title": "🚦 ITERA Traffic Analytics - Real-Time Intelligence Dashboard",
-    "description": "Comprehensive traffic monitoring system with actionable insights, predictive analytics, and operational intelligence for ITERA campus",
-    "tags": ["traffic", "analytics", "real-time", "smart-campus", "operational-intelligence"],
-    "timezone": "Asia/Jakarta",
-    "editable": true,
-    "graphTooltip": 1,
-    "panels": [
-      {
-        "id": 100,
-        "title": "",
-        "type": "row",
-        "gridPos": {"x": 0, "y": 0, "w": 24, "h": 1},
-        "collapsed": false,
-        "panels": []
+  "id": null,
+  "uid": "traffic-analytics-pro-v2",
+  "title": "\ud83d\udea6 ITERA Traffic Analytics - Real-Time Intelligence Dashboard",
+  "description": "Comprehensive traffic monitoring system with actionable insights, predictive analytics, and operational intelligence for ITERA campus",
+  "tags": [
+    "traffic",
+    "analytics",
+    "real-time",
+    "smart-campus",
+    "operational-intelligence"
+  ],
+  "timezone": "Asia/Jakarta",
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {
+      "id": 100,
+      "title": "",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
       },
-      {
-        "id": 1,
-        "title": "🚨 Current Traffic Status",
-        "description": "Real-time vehicle count in the last 5 minutes - indicates immediate traffic situation",
-        "type": "stat",
-        "gridPos": {"x": 0, "y": 1, "w": 4, "h": 5},
-        "targets": [
-          {
-            "rawSql": "SELECT COALESCE(SUM(car_count + motorcycle_count), 0) as total FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '5 minutes'",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "green", "value": null},
-                {"color": "#EAB839", "value": 15},
-                {"color": "orange", "value": 30},
-                {"color": "red", "value": 50}
-              ]
-            },
-            "color": {"mode": "thresholds"},
-            "unit": "vehicles"
-          }
-        },
-        "options": {
-          "orientation": "auto",
-          "textMode": "value_and_name",
-          "colorMode": "background",
-          "graphMode": "area",
-          "justifyMode": "center",
-          "reduceOptions": {
-            "values": false,
-            "calcs": ["lastNotNull"]
-          }
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 1,
+      "title": "\ud83d\udea8 Current Traffic Status",
+      "description": "Real-time vehicle count in the last 5 minutes - indicates immediate traffic situation",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT COALESCE(SUM(car_count + motorcycle_count), 0) as total FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '5 minutes'",
+          "format": "table",
+          "refId": "A"
         }
-      },
-      {
-        "id": 2,
-        "title": "⚡ Traffic Flow Rate",
-        "description": "Vehicles per minute - measures traffic intensity",
-        "type": "stat",
-        "gridPos": {"x": 4, "y": 1, "w": 4, "h": 5},
-        "targets": [
-          {
-            "rawSql": "SELECT ROUND(COALESCE(SUM(car_count + motorcycle_count), 0) / 5.0, 1) as rate FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '5 minutes'",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "red", "value": null},
-                {"color": "orange", "value": 1},
-                {"color": "#EAB839", "value": 3},
-                {"color": "green", "value": 5}
-              ]
-            },
-            "color": {"mode": "thresholds"},
-            "unit": "veh/min"
-          }
-        },
-        "options": {
-          "orientation": "auto",
-          "textMode": "value_and_name",
-          "colorMode": "background",
-          "graphMode": "area",
-          "justifyMode": "center"
-        }
-      },
-      {
-        "id": 3,
-        "title": "🚦 Congestion Level",
-        "description": "Traffic intensity classification based on average vehicle count",
-        "type": "stat",
-        "gridPos": {"x": 8, "y": 1, "w": 4, "h": 5},
-        "targets": [
-          {
-            "rawSql": "SELECT CASE WHEN COALESCE(AVG(car_count + motorcycle_count), 0) > 20 THEN 'HEAVY' WHEN COALESCE(AVG(car_count + motorcycle_count), 0) > 10 THEN 'MODERATE' WHEN COALESCE(AVG(car_count + motorcycle_count), 0) > 3 THEN 'LIGHT' ELSE 'CLEAR' END as status FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '10 minutes'",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "mappings": [
-              {"options": {"HEAVY": {"color": "red", "index": 0, "text": "🔴 HEAVY"}}, "type": "value"},
-              {"options": {"MODERATE": {"color": "orange", "index": 1, "text": "🟠 MODERATE"}}, "type": "value"},
-              {"options": {"LIGHT": {"color": "#EAB839", "index": 2, "text": "🟡 LIGHT"}}, "type": "value"},
-              {"options": {"CLEAR": {"color": "green", "index": 3, "text": "🟢 CLEAR"}}, "type": "value"}
-            ],
-            "thresholds": {"mode": "absolute", "steps": []},
-            "color": {"mode": "thresholds"}
-          }
-        },
-        "options": {
-          "orientation": "auto",
-          "textMode": "value",
-          "colorMode": "background",
-          "graphMode": "none",
-          "justifyMode": "center"
-        }
-      },
-      {
-        "id": 4,
-        "title": "🚗 Cars vs 🏍️ Motorcycles",
-        "description": "Vehicle composition in the last 15 minutes",
-        "type": "piechart",
-        "gridPos": {"x": 12, "y": 1, "w": 6, "h": 5},
-        "targets": [
-          {
-            "rawSql": "SELECT 'Cars' as vehicle_type, COALESCE(SUM(car_count), 0) as count FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '15 minutes' UNION ALL SELECT 'Motorcycles', COALESCE(SUM(motorcycle_count), 0) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '15 minutes'",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "color": {"mode": "palette-classic"},
-            "custom": {
-              "hideFrom": {"tooltip": false, "viz": false, "legend": false}
-            }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 15
+              },
+              {
+                "color": "orange",
+                "value": 30
+              },
+              {
+                "color": "red",
+                "value": 50
+              }
+            ]
           },
-          "overrides": [
-            {
-              "matcher": {"id": "byName", "options": "Cars"},
-              "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "blue"}}]
-            },
-            {
-              "matcher": {"id": "byName", "options": "Motorcycles"},
-              "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}}]
-            }
-          ]
-        },
-        "options": {
-          "legend": {
-            "displayMode": "list",
-            "placement": "right",
-            "showLegend": true,
-            "values": ["value", "percent"]
-          },
-          "pieType": "donut",
-          "tooltip": {"mode": "single"},
-          "displayLabels": ["percent"]
-        }
-      },
-      {
-        "id": 5,
-        "title": "📊 Hourly Comparison: Today vs Yesterday",
-        "description": "Compare today's traffic pattern with yesterday - spot anomalies quickly",
-        "type": "timeseries",
-        "gridPos": {"x": 18, "y": 1, "w": 6, "h": 5},
-        "targets": [
-          {
-            "rawSql": "SELECT timestamp, COALESCE(SUM(car_count + motorcycle_count), 0) as today FROM fact_traffic WHERE DATE(timestamp) = CURRENT_DATE GROUP BY timestamp ORDER BY timestamp",
-            "format": "table",
-            "refId": "A"
-          },
-          {
-            "rawSql": "SELECT (timestamp + INTERVAL '1 day') as timestamp, COALESCE(SUM(car_count + motorcycle_count), 0) as yesterday FROM fact_traffic WHERE DATE(timestamp) = CURRENT_DATE - INTERVAL '1 day' GROUP BY timestamp ORDER BY timestamp",
-            "format": "table",
-            "refId": "B"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "custom": {
-              "drawStyle": "line",
-              "lineInterpolation": "smooth",
-              "barAlignment": 0,
-              "lineWidth": 2,
-              "fillOpacity": 15,
-              "gradientMode": "opacity",
-              "spanNulls": true,
-              "pointSize": 4,
-              "showPoints": "never",
-              "stacking": {"mode": "none", "group": "A"}
-            },
-            "color": {"mode": "palette-classic"},
-            "unit": "vehicles"
-          },
-          "overrides": [
-            {
-              "matcher": {"id": "byName", "options": "today"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "blue"}},
-                {"id": "displayName", "value": "Today"}
-              ]
-            },
-            {
-              "matcher": {"id": "byName", "options": "yesterday"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "semi-dark-orange"}},
-                {"id": "displayName", "value": "Yesterday"},
-                {"id": "custom.lineStyle", "value": {"dash": [10, 5], "fill": "dash"}}
-              ]
-            }
-          ]
-        },
-        "options": {
-          "tooltip": {"mode": "multi", "sort": "desc"},
-          "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}
-        }
-      },
-      {
-        "id": 101,
-        "title": "📈 TRAFFIC FLOW ANALYSIS",
-        "type": "row",
-        "gridPos": {"x": 0, "y": 6, "w": 24, "h": 1},
-        "collapsed": false,
-        "panels": []
-      },
-      {
-        "id": 6,
-        "title": "🌊 Real-Time Traffic Stream (Last 2 Hours)",
-        "description": "Continuous traffic flow monitoring - identify trends and patterns",
-        "type": "timeseries",
-        "gridPos": {"x": 0, "y": 7, "w": 18, "h": 8},
-        "targets": [
-          {
-            "rawSql": "SELECT timestamp, COALESCE(SUM(car_count), 0) as cars, COALESCE(SUM(motorcycle_count), 0) as motorcycles, COALESCE(SUM(car_count + motorcycle_count), 0) as total FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '2 hours' GROUP BY timestamp ORDER BY timestamp",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "custom": {
-              "drawStyle": "line",
-              "lineInterpolation": "smooth",
-              "barAlignment": 0,
-              "lineWidth": 2,
-              "fillOpacity": 20,
-              "gradientMode": "opacity",
-              "spanNulls": true,
-              "pointSize": 4,
-              "showPoints": "never",
-              "axisPlacement": "auto",
-              "axisLabel": "Vehicles"
-            },
-            "color": {"mode": "palette-classic"},
-            "unit": "vehicles"
-          },
-          "overrides": [
-            {
-              "matcher": {"id": "byName", "options": "cars"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "blue"}},
-                {"id": "displayName", "value": "🚗 Cars"}
-              ]
-            },
-            {
-              "matcher": {"id": "byName", "options": "motorcycles"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}},
-                {"id": "displayName", "value": "🏍️ Motorcycles"}
-              ]
-            },
-            {
-              "matcher": {"id": "byName", "options": "total"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "green"}},
-                {"id": "displayName", "value": "📊 Total"},
-                {"id": "custom.lineWidth", "value": 3}
-              ]
-            }
-          ]
-        },
-        "options": {
-          "tooltip": {"mode": "multi", "sort": "desc"},
-          "legend": {
-            "displayMode": "table",
-            "placement": "bottom",
-            "showLegend": true,
-            "calcs": ["lastNotNull", "max", "mean"]
-          }
-        }
-      },
-      {
-        "id": 7,
-        "title": "📊 Traffic Statistics",
-        "description": "Key metrics for the last hour",
-        "type": "stat",
-        "gridPos": {"x": 18, "y": 7, "w": 6, "h": 8},
-        "targets": [
-          {
-            "rawSql": "SELECT 'Peak' as metric, MAX(car_count + motorcycle_count) as value FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour' UNION ALL SELECT 'Average', ROUND(AVG(car_count + motorcycle_count), 1) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour' UNION ALL SELECT 'Minimum', MIN(car_count + motorcycle_count) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour' UNION ALL SELECT 'Total', SUM(car_count + motorcycle_count) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour'",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "green", "value": null},
-                {"color": "#EAB839", "value": 10},
-                {"color": "orange", "value": 20},
-                {"color": "red", "value": 30}
-              ]
-            },
-            "color": {"mode": "thresholds"},
-            "unit": "vehicles"
-          }
-        },
-        "options": {
-          "orientation": "horizontal",
-          "textMode": "value_and_name",
-          "colorMode": "value",
-          "graphMode": "none",
-          "justifyMode": "center"
-        }
-      },
-      {
-        "id": 102,
-        "title": "📍 CAMERA PERFORMANCE & LOCATION INSIGHTS",
-        "type": "row",
-        "gridPos": {"x": 0, "y": 15, "w": 24, "h": 1},
-        "collapsed": false,
-        "panels": []
-      },
-      {
-        "id": 8,
-        "title": "🏆 Top Cameras by Traffic Volume (Last Hour)",
-        "description": "Identify busiest locations - prioritize monitoring and resources",
-        "type": "bargauge",
-        "gridPos": {"x": 0, "y": 16, "w": 8, "h": 8},
-        "targets": [
-          {
-            "rawSql": "SELECT c.camera_name, COALESCE(SUM(f.car_count + f.motorcycle_count), 0) as total FROM fact_traffic f JOIN dim_camera c ON f.camera_key = c.camera_key WHERE f.timestamp >= NOW() - INTERVAL '1 hour' GROUP BY c.camera_name ORDER BY total DESC LIMIT 10",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "green", "value": null},
-                {"color": "#EAB839", "value": 20},
-                {"color": "orange", "value": 50},
-                {"color": "red", "value": 80}
-              ]
-            },
-            "color": {"mode": "thresholds"},
-            "unit": "vehicles"
-          }
-        },
-        "options": {
-          "orientation": "horizontal",
-          "displayMode": "gradient",
-          "minVizWidth": 0,
-          "minVizHeight": 10,
-          "showUnfilled": true,
-          "reduceOptions": {
-            "values": false,
-            "calcs": ["lastNotNull"]
-          }
-        }
-      },
-      {
-        "id": 9,
-        "title": "📊 Camera Performance Matrix",
-        "description": "Detailed camera analytics - health check and operational metrics",
-        "type": "table",
-        "gridPos": {"x": 8, "y": 16, "w": 16, "h": 8},
-        "targets": [
-          {
-            "rawSql": "SELECT c.camera_name as \"Camera\", c.location as \"Location\", COUNT(f.*) as \"Detections\", COALESCE(SUM(f.car_count), 0) as \"Cars\", COALESCE(SUM(f.motorcycle_count), 0) as \"Motorcycles\", COALESCE(SUM(f.car_count + f.motorcycle_count), 0) as \"Total Vehicles\", ROUND(AVG(f.car_count + f.motorcycle_count), 1) as \"Avg per Detection\", TO_CHAR(MAX(f.timestamp), 'HH24:MI:SS') as \"Last Seen\" FROM fact_traffic f JOIN dim_camera c ON f.camera_key = c.camera_key WHERE f.timestamp >= NOW() - INTERVAL '1 hour' GROUP BY c.camera_name, c.location ORDER BY \"Total Vehicles\" DESC",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "custom": {
-              "align": "auto",
-              "cellOptions": {"type": "auto"},
-              "inspect": false
-            },
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "green", "value": null},
-                {"color": "red", "value": 80}
-              ]
-            },
-            "color": {"mode": "thresholds"}
-          },
-          "overrides": [
-            {
-              "matcher": {"id": "byName", "options": "Total Vehicles"},
-              "properties": [
-                {
-                  "id": "custom.cellOptions",
-                  "value": {"type": "color-background"}
-                },
-                {
-                  "id": "thresholds",
-                  "value": {
-                    "mode": "absolute",
-                    "steps": [
-                      {"color": "green", "value": null},
-                      {"color": "#EAB839", "value": 30},
-                      {"color": "orange", "value": 60},
-                      {"color": "red", "value": 100}
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "matcher": {"id": "byName", "options": "Avg per Detection"},
-              "properties": [
-                {"id": "unit", "value": "vehicles"}
-              ]
-            }
-          ]
-        },
-        "options": {
-          "showHeader": true,
-          "cellHeight": "sm",
-          "footer": {
-            "show": true,
-            "reducer": ["sum"],
-            "fields": ["Detections", "Cars", "Motorcycles", "Total Vehicles"]
-          }
-        }
-      },
-      {
-        "id": 103,
-        "title": "⏰ TEMPORAL ANALYSIS & PATTERNS",
-        "type": "row",
-        "gridPos": {"x": 0, "y": 24, "w": 24, "h": 1},
-        "collapsed": false,
-        "panels": []
-      },
-      {
-        "id": 10,
-        "title": "🔥 Peak Hours Heatmap (7-Day Pattern)",
-        "description": "Identify traffic patterns by hour and day - optimize scheduling and resources",
-        "type": "heatmap",
-        "gridPos": {"x": 0, "y": 25, "w": 12, "h": 8},
-        "targets": [
-          {
-            "rawSql": "SELECT EXTRACT(HOUR FROM timestamp) as hour, CASE EXTRACT(DOW FROM timestamp) WHEN 0 THEN 'Sunday' WHEN 1 THEN 'Monday' WHEN 2 THEN 'Tuesday' WHEN 3 THEN 'Wednesday' WHEN 4 THEN 'Thursday' WHEN 5 THEN 'Friday' WHEN 6 THEN 'Saturday' END as day, ROUND(AVG(car_count + motorcycle_count), 1) as avg_vehicles FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '7 days' GROUP BY EXTRACT(HOUR FROM timestamp), EXTRACT(DOW FROM timestamp), CASE EXTRACT(DOW FROM timestamp) WHEN 0 THEN 'Sunday' WHEN 1 THEN 'Monday' WHEN 2 THEN 'Tuesday' WHEN 3 THEN 'Wednesday' WHEN 4 THEN 'Thursday' WHEN 5 THEN 'Friday' WHEN 6 THEN 'Saturday' END ORDER BY EXTRACT(DOW FROM timestamp), hour",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "custom": {
-              "hideFrom": {"tooltip": false, "viz": false, "legend": false},
-              "scaleDistribution": {"type": "linear"}
-            },
-            "color": {"mode": "thresholds"},
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "green", "value": null},
-                {"color": "#EAB839", "value": 5},
-                {"color": "orange", "value": 10},
-                {"color": "red", "value": 15}
-              ]
-            }
-          }
-        },
-        "options": {
-          "calculate": false,
-          "cellGap": 2,
-          "cellRadius": 3,
           "color": {
-            "mode": "scheme",
-            "scheme": "Spectral",
-            "steps": 128
+            "mode": "thresholds"
           },
-          "exemplars": {"color": "rgba(255,0,255,0.7)"},
-          "filterValues": {"le": 1e-9},
-          "legend": {"show": true},
-          "rowsFrame": {"layout": "auto"},
-          "tooltip": {"show": true, "yHistogram": false},
-          "yAxis": {
-            "axisPlacement": "left",
-            "reverse": false,
-            "unit": "short"
-          }
+          "unit": "vehicles"
         }
       },
-      {
-        "id": 11,
-        "title": "📅 Weekly Traffic Trend (Last 7 Days)",
-        "description": "Daily aggregated traffic - spot weekly patterns and anomalies",
-        "type": "barchart",
-        "gridPos": {"x": 12, "y": 25, "w": 12, "h": 8},
-        "targets": [
-          {
-            "rawSql": "SELECT TO_CHAR(DATE(timestamp), 'Dy DD Mon') as date, COALESCE(SUM(car_count), 0) as cars, COALESCE(SUM(motorcycle_count), 0) as motorcycles FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '7 days' GROUP BY DATE(timestamp) ORDER BY DATE(timestamp)",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "color": {"mode": "palette-classic"},
-            "custom": {
-              "axisLabel": "",
-              "axisPlacement": "auto",
-              "fillOpacity": 80,
-              "gradientMode": "none",
-              "hideFrom": {"tooltip": false, "viz": false, "legend": false},
-              "lineWidth": 1,
-              "thresholdsStyle": {"mode": "off"}
-            },
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "green", "value": null}
-              ]
-            },
-            "unit": "vehicles"
-          },
-          "overrides": [
-            {
-              "matcher": {"id": "byName", "options": "cars"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "blue"}},
-                {"id": "displayName", "value": "🚗 Cars"}
-              ]
-            },
-            {
-              "matcher": {"id": "byName", "options": "motorcycles"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}},
-                {"id": "displayName", "value": "🏍️ Motorcycles"}
-              ]
-            }
+      "options": {
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center",
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
           ]
-        },
-        "options": {
-          "barRadius": 0.1,
-          "barWidth": 0.8,
-          "groupWidth": 0.7,
-          "legend": {
-            "displayMode": "list",
-            "placement": "bottom",
-            "showLegend": true,
-            "calcs": ["sum"]
-          },
-          "orientation": "auto",
-          "showValue": "never",
-          "stacking": "normal",
-          "tooltip": {"mode": "multi", "sort": "none"},
-          "xTickLabelRotation": -45,
-          "xTickLabelSpacing": 0
-        }
-      },
-      {
-        "id": 104,
-        "title": "📈 ADVANCED ANALYTICS & INSIGHTS",
-        "type": "row",
-        "gridPos": {"x": 0, "y": 33, "w": 24, "h": 1},
-        "collapsed": false,
-        "panels": []
-      },
-      {
-        "id": 12,
-        "title": "📊 Vehicle Type Distribution Trend (24 Hours)",
-        "description": "Percentage composition over time - understand mode choice patterns",
-        "type": "timeseries",
-        "gridPos": {"x": 0, "y": 34, "w": 12, "h": 7},
-        "targets": [
-          {
-            "rawSql": "SELECT timestamp, ROUND(100.0 * COALESCE(SUM(car_count), 0) / NULLIF(COALESCE(SUM(car_count + motorcycle_count), 0), 0), 1) as car_percentage, ROUND(100.0 * COALESCE(SUM(motorcycle_count), 0) / NULLIF(COALESCE(SUM(car_count + motorcycle_count), 0), 0), 1) as motorcycle_percentage FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '24 hours' GROUP BY timestamp ORDER BY timestamp",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "custom": {
-              "drawStyle": "line",
-              "lineInterpolation": "smooth",
-              "barAlignment": 0,
-              "lineWidth": 2,
-              "fillOpacity": 30,
-              "gradientMode": "opacity",
-              "spanNulls": true,
-              "pointSize": 4,
-              "showPoints": "never",
-              "axisPlacement": "auto",
-              "axisLabel": "Percentage",
-              "stacking": {"mode": "percent", "group": "A"}
-            },
-            "color": {"mode": "palette-classic"},
-            "unit": "percent",
-            "min": 0,
-            "max": 100
-          },
-          "overrides": [
-            {
-              "matcher": {"id": "byName", "options": "car_percentage"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "blue"}},
-                {"id": "displayName", "value": "🚗 Cars %"}
-              ]
-            },
-            {
-              "matcher": {"id": "byName", "options": "motorcycle_percentage"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}},
-                {"id": "displayName", "value": "🏍️ Motorcycles %"}
-              ]
-            }
-          ]
-        },
-        "options": {
-          "tooltip": {"mode": "multi", "sort": "desc"},
-          "legend": {
-            "displayMode": "list",
-            "placement": "bottom",
-            "showLegend": true,
-            "calcs": ["mean"]
-          }
-        }
-      },
-      {
-        "id": 13,
-        "title": "🎯 Traffic KPIs - Last Hour",
-        "description": "Key Performance Indicators for operational monitoring",
-        "type": "stat",
-        "gridPos": {"x": 12, "y": 34, "w": 6, "h": 7},
-        "targets": [
-          {
-            "rawSql": "SELECT 'Throughput' as kpi, ROUND(COALESCE(SUM(car_count + motorcycle_count), 0) / 60.0, 1) as value FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour' UNION ALL SELECT 'Car Ratio', ROUND(100.0 * COALESCE(SUM(car_count), 0) / NULLIF(COALESCE(SUM(car_count + motorcycle_count), 0), 0), 1) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour' UNION ALL SELECT 'Peak Flow', MAX(car_count + motorcycle_count) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour' UNION ALL SELECT 'Active Cameras', COUNT(DISTINCT camera_key) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour'",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "green", "value": null}
-              ]
-            },
-            "color": {"mode": "thresholds"}
-          },
-          "overrides": [
-            {
-              "matcher": {"id": "byName", "options": "Throughput"},
-              "properties": [
-                {"id": "unit", "value": "veh/min"},
-                {
-                  "id": "thresholds",
-                  "value": {
-                    "mode": "absolute",
-                    "steps": [
-                      {"color": "red", "value": null},
-                      {"color": "orange", "value": 0.5},
-                      {"color": "#EAB839", "value": 1},
-                      {"color": "green", "value": 2}
-                    ]
-                  }
-                }
-              ]
-            },
-            {
-              "matcher": {"id": "byName", "options": "Car Ratio"},
-              "properties": [
-                {"id": "unit", "value": "percent"}
-              ]
-            },
-            {
-              "matcher": {"id": "byName", "options": "Peak Flow"},
-              "properties": [
-                {"id": "unit", "value": "vehicles"}
-              ]
-            },
-            {
-              "matcher": {"id": "byName", "options": "Active Cameras"},
-              "properties": [
-                {"id": "unit", "value": "cameras"}
-              ]
-            }
-          ]
-        },
-        "options": {
-          "orientation": "horizontal",
-          "textMode": "value_and_name",
-          "colorMode": "background",
-          "graphMode": "none",
-          "justifyMode": "center"
-        }
-      },
-      {
-        "id": 14,
-        "title": "⚡ Live Activity Feed",
-        "description": "Real-time detection stream - monitor system health and activity",
-        "type": "logs",
-        "gridPos": {"x": 18, "y": 34, "w": 6, "h": 7},
-        "targets": [
-          {
-            "rawSql": "SELECT timestamp as time, CONCAT('📍 ', c.camera_name, ': ', CAST((car_count + motorcycle_count) as TEXT), ' vehicles (', CAST(car_count as TEXT), ' 🚗, ', CAST(motorcycle_count as TEXT), ' 🏍️)') as content FROM fact_traffic f JOIN dim_camera c ON f.camera_key = c.camera_key WHERE timestamp >= NOW() - INTERVAL '1 hour' ORDER BY timestamp DESC LIMIT 100",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "options": {
-          "showTime": true,
-          "showLabels": false,
-          "showCommonLabels": false,
-          "wrapLogMessage": true,
-          "prettifyLogMessage": false,
-          "enableLogDetails": false,
-          "dedupStrategy": "none",
-          "sortOrder": "Descending"
-        }
-      },
-      {
-        "id": 105,
-        "title": "🔍 COMPARATIVE ANALYSIS",
-        "type": "row",
-        "gridPos": {"x": 0, "y": 41, "w": 24, "h": 1},
-        "collapsed": false,
-        "panels": []
-      },
-      {
-        "id": 15,
-        "title": "📊 Week-over-Week Comparison",
-        "description": "Compare current week with last week - measure growth and changes",
-        "type": "timeseries",
-        "gridPos": {"x": 0, "y": 42, "w": 12, "h": 7},
-        "targets": [
-          {
-            "rawSql": "SELECT DATE(timestamp) as date, COALESCE(SUM(car_count + motorcycle_count), 0) as this_week FROM fact_traffic WHERE timestamp >= CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER AND timestamp < CURRENT_DATE + 1 GROUP BY DATE(timestamp) ORDER BY date",
-            "format": "table",
-            "refId": "A"
-          },
-          {
-            "rawSql": "SELECT (DATE(timestamp) + INTERVAL '7 days') as date, COALESCE(SUM(car_count + motorcycle_count), 0) as last_week FROM fact_traffic WHERE timestamp >= CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER - INTERVAL '7 days' AND timestamp < CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER GROUP BY DATE(timestamp) ORDER BY date",
-            "format": "table",
-            "refId": "B"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "custom": {
-              "drawStyle": "line",
-              "lineInterpolation": "smooth",
-              "barAlignment": 0,
-              "lineWidth": 2,
-              "fillOpacity": 20,
-              "gradientMode": "opacity",
-              "spanNulls": true,
-              "pointSize": 5,
-              "showPoints": "auto"
-            },
-            "color": {"mode": "palette-classic"},
-            "unit": "vehicles"
-          },
-          "overrides": [
-            {
-              "matcher": {"id": "byName", "options": "this_week"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "blue"}},
-                {"id": "displayName", "value": "This Week"}
-              ]
-            },
-            {
-              "matcher": {"id": "byName", "options": "last_week"},
-              "properties": [
-                {"id": "color", "value": {"mode": "fixed", "fixedColor": "semi-dark-orange"}},
-                {"id": "displayName", "value": "Last Week"},
-                {"id": "custom.lineStyle", "value": {"dash": [10, 5], "fill": "dash"}}
-              ]
-            }
-          ]
-        },
-        "options": {
-          "tooltip": {"mode": "multi", "sort": "desc"},
-          "legend": {"displayMode": "list", "placement": "bottom", "showLegend": true}
-        }
-      },
-      {
-        "id": 16,
-        "title": "📈 Growth & Trend Indicators",
-        "description": "Traffic growth compared to last week and yesterday",
-        "type": "stat",
-        "gridPos": {"x": 12, "y": 42, "w": 12, "h": 7},
-        "targets": [
-          {
-            "rawSql": "WITH today AS (SELECT SUM(car_count + motorcycle_count) as count FROM fact_traffic WHERE DATE(timestamp) = CURRENT_DATE), yesterday AS (SELECT SUM(car_count + motorcycle_count) as count FROM fact_traffic WHERE DATE(timestamp) = CURRENT_DATE - INTERVAL '1 day'), this_week AS (SELECT SUM(car_count + motorcycle_count) as count FROM fact_traffic WHERE timestamp >= CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER), last_week AS (SELECT SUM(car_count + motorcycle_count) as count FROM fact_traffic WHERE timestamp >= CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER - INTERVAL '7 days' AND timestamp < CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER) SELECT 'vs Yesterday' as metric, ROUND(100.0 * (today.count - yesterday.count) / NULLIF(yesterday.count, 0), 1) as value FROM today, yesterday UNION ALL SELECT 'vs Last Week', ROUND(100.0 * (this_week.count - last_week.count) / NULLIF(last_week.count, 0), 1) FROM this_week, last_week",
-            "format": "table",
-            "refId": "A"
-          }
-        ],
-        "fieldConfig": {
-          "defaults": {
-            "mappings": [],
-            "thresholds": {
-              "mode": "absolute",
-              "steps": [
-                {"color": "red", "value": null},
-                {"color": "orange", "value": -10},
-                {"color": "green", "value": 0},
-                {"color": "green", "value": 10}
-              ]
-            },
-            "color": {"mode": "thresholds"},
-            "unit": "percent"
-          }
-        },
-        "options": {
-          "orientation": "horizontal",
-          "textMode": "value_and_name",
-          "colorMode": "background",
-          "graphMode": "area",
-          "justifyMode": "center"
         }
       }
-    ],
-    "time": {
-      "from": "now-6h",
-      "to": "now"
     },
-    "timepicker": {
-      "refresh_intervals": ["5s", "10s", "30s", "1m", "5m", "15m", "30m", "1h"]
-    },
-    "templating": {
-      "list": []
-    },
-    "annotations": {
-      "list": [
+    {
+      "id": 2,
+      "title": "\u26a1 Traffic Flow Rate",
+      "description": "Vehicles per minute - measures traffic intensity",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
         {
-          "datasource": {
-            "type": "postgres",
-            "uid": "postgres"
+          "rawSql": "SELECT ROUND(COALESCE(SUM(car_count + motorcycle_count), 0) / 5.0, 1) as rate FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '5 minutes'",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "#EAB839",
+                "value": 3
+              },
+              {
+                "color": "green",
+                "value": 5
+              }
+            ]
           },
-          "enable": true,
-          "iconColor": "red",
-          "name": "High Traffic Events",
-          "target": {
-            "limit": 100,
-            "matchAny": false,
-            "tags": [],
-            "type": "dashboard"
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "veh/min"
+        }
+      },
+      "options": {
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 3,
+      "title": "\ud83d\udea6 Congestion Level",
+      "description": "Traffic intensity classification based on average vehicle count",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT CASE WHEN COALESCE(AVG(car_count + motorcycle_count), 0) > 20 THEN 'HEAVY' WHEN COALESCE(AVG(car_count + motorcycle_count), 0) > 10 THEN 'MODERATE' WHEN COALESCE(AVG(car_count + motorcycle_count), 0) > 3 THEN 'LIGHT' ELSE 'CLEAR' END as status FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '10 minutes'",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "options": {
+                "HEAVY": {
+                  "color": "red",
+                  "index": 0,
+                  "text": "\ud83d\udd34 HEAVY"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "MODERATE": {
+                  "color": "orange",
+                  "index": 1,
+                  "text": "\ud83d\udfe0 MODERATE"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "LIGHT": {
+                  "color": "#EAB839",
+                  "index": 2,
+                  "text": "\ud83d\udfe1 LIGHT"
+                }
+              },
+              "type": "value"
+            },
+            {
+              "options": {
+                "CLEAR": {
+                  "color": "green",
+                  "index": 3,
+                  "text": "\ud83d\udfe2 CLEAR"
+                }
+              },
+              "type": "value"
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": []
+          },
+          "color": {
+            "mode": "thresholds"
           }
         }
-      ]
+      },
+      "options": {
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
+      }
     },
-    "refresh": "15s",
-    "schemaVersion": 38,
-    "version": 2,
-    "links": [
+    {
+      "id": 4,
+      "title": "\ud83d\ude97 Cars vs \ud83c\udfcd\ufe0f Motorcycles",
+      "description": "Vehicle composition in the last 15 minutes",
+      "type": "piechart",
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 6,
+        "h": 10
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT 'Cars' as vehicle_type, COALESCE(SUM(car_count), 0) as count FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '15 minutes' UNION ALL SELECT 'Motorcycles', COALESCE(SUM(motorcycle_count), 0) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '15 minutes'",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cars"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Motorcycles"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "pieType": "donut",
+        "tooltip": {
+          "mode": "single"
+        },
+        "displayLabels": [
+          "percent"
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "title": "\ud83d\udcca Hourly Comparison: Today vs Yesterday",
+      "description": "Compare today's traffic pattern with yesterday - spot anomalies quickly",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 25,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp, COALESCE(SUM(car_count + motorcycle_count), 0) as today FROM fact_traffic WHERE DATE(timestamp) = CURRENT_DATE GROUP BY timestamp ORDER BY timestamp",
+          "format": "table",
+          "refId": "A"
+        },
+        {
+          "rawSql": "SELECT (timestamp + INTERVAL '1 day') as timestamp, COALESCE(SUM(car_count + motorcycle_count), 0) as yesterday FROM fact_traffic WHERE DATE(timestamp) = CURRENT_DATE - INTERVAL '1 day' GROUP BY timestamp ORDER BY timestamp",
+          "format": "table",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "lineWidth": 2,
+            "fillOpacity": 15,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "pointSize": 4,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "vehicles"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "today"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Today"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "yesterday"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "semi-dark-orange"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Yesterday"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    5
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "\ud83c\udf0a Real-Time Traffic Stream (Last 2 Hours)",
+      "description": "Continuous traffic flow monitoring - identify trends and patterns",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 18,
+        "h": 10
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp, COALESCE(SUM(car_count), 0) as cars, COALESCE(SUM(motorcycle_count), 0) as motorcycles, COALESCE(SUM(car_count + motorcycle_count), 0) as total FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '2 hours' GROUP BY timestamp ORDER BY timestamp",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "pointSize": 4,
+            "showPoints": "never",
+            "axisPlacement": "auto",
+            "axisLabel": "Vehicles"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "vehicles"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cars"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "\ud83d\ude97 Cars"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "motorcycles"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "\ud83c\udfcd\ufe0f Motorcycles"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "total"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "\ud83d\udcca Total"
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "lastNotNull",
+            "max",
+            "mean"
+          ]
+        }
+      }
+    },
+    {
+      "id": 102,
+      "title": "\ud83d\udccd CAMERA PERFORMANCE & LOCATION INSIGHTS",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 8,
+      "title": "\ud83c\udfc6 Top Cameras by Traffic Volume (Last Hour)",
+      "description": "Identify busiest locations - prioritize monitoring and resources",
+      "type": "bargauge",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT c.camera_name, COALESCE(SUM(f.car_count + f.motorcycle_count), 0) as total FROM fact_traffic f JOIN dim_camera c ON f.camera_key = c.camera_key WHERE f.timestamp >= NOW() - INTERVAL '1 hour' GROUP BY c.camera_name ORDER BY total DESC LIMIT 10",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 20
+              },
+              {
+                "color": "orange",
+                "value": 50
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "vehicles"
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "minVizWidth": 0,
+        "minVizHeight": 10,
+        "showUnfilled": true,
+        "reduceOptions": {
+          "values": false,
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "\ud83d\udcca Camera Performance Matrix",
+      "description": "Detailed camera analytics - health check and operational metrics",
+      "type": "table",
+      "gridPos": {
+        "x": 8,
+        "y": 16,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT c.camera_name as \"Camera\", c.location as \"Location\", COUNT(f.*) as \"Detections\", COALESCE(SUM(f.car_count), 0) as \"Cars\", COALESCE(SUM(f.motorcycle_count), 0) as \"Motorcycles\", COALESCE(SUM(f.car_count + f.motorcycle_count), 0) as \"Total Vehicles\", ROUND(AVG(f.car_count + f.motorcycle_count), 1) as \"Avg per Detection\", TO_CHAR(MAX(f.timestamp), 'HH24:MI:SS') as \"Last Seen\" FROM fact_traffic f JOIN dim_camera c ON f.camera_key = c.camera_key WHERE f.timestamp >= NOW() - INTERVAL '1 hour' GROUP BY c.camera_name, c.location ORDER BY \"Total Vehicles\" DESC",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Total Vehicles"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "#EAB839",
+                      "value": 30
+                    },
+                    {
+                      "color": "orange",
+                      "value": 60
+                    },
+                    {
+                      "color": "red",
+                      "value": 100
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Avg per Detection"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "vehicles"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": true,
+          "reducer": [
+            "sum"
+          ],
+          "fields": [
+            "Detections",
+            "Cars",
+            "Motorcycles",
+            "Total Vehicles"
+          ]
+        }
+      }
+    },
+    {
+      "id": 103,
+      "title": "\u23f0 TEMPORAL ANALYSIS & PATTERNS",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 10,
+      "title": "\ud83d\udd25 Peak Hours Heatmap (7-Day Pattern)",
+      "description": "Identify traffic patterns by hour and day - optimize scheduling and resources",
+      "type": "heatmap",
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 12,
+        "h": 10
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT EXTRACT(HOUR FROM timestamp) as hour, CASE EXTRACT(DOW FROM timestamp) WHEN 0 THEN 'Sunday' WHEN 1 THEN 'Monday' WHEN 2 THEN 'Tuesday' WHEN 3 THEN 'Wednesday' WHEN 4 THEN 'Thursday' WHEN 5 THEN 'Friday' WHEN 6 THEN 'Saturday' END as day, ROUND(AVG(car_count + motorcycle_count), 1) as avg_vehicles FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '7 days' GROUP BY EXTRACT(HOUR FROM timestamp), EXTRACT(DOW FROM timestamp), CASE EXTRACT(DOW FROM timestamp) WHEN 0 THEN 'Sunday' WHEN 1 THEN 'Monday' WHEN 2 THEN 'Tuesday' WHEN 3 THEN 'Wednesday' WHEN 4 THEN 'Thursday' WHEN 5 THEN 'Friday' WHEN 6 THEN 'Saturday' END ORDER BY EXTRACT(DOW FROM timestamp), hour",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 5
+              },
+              {
+                "color": "orange",
+                "value": 10
+              },
+              {
+                "color": "red",
+                "value": 15
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "calculate": false,
+        "cellGap": 2,
+        "cellRadius": 3,
+        "color": {
+          "mode": "scheme",
+          "scheme": "Spectral",
+          "steps": 128
+        },
+        "exemplars": {
+          "color": "rgba(255,0,255,0.7)"
+        },
+        "filterValues": {
+          "le": 1e-09
+        },
+        "legend": {
+          "show": true
+        },
+        "rowsFrame": {
+          "layout": "auto"
+        },
+        "tooltip": {
+          "show": true,
+          "yHistogram": false
+        },
+        "yAxis": {
+          "axisPlacement": "left",
+          "reverse": false,
+          "unit": "short"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "\ud83d\udcc5 Weekly Traffic Trend (Last 7 Days)",
+      "description": "Daily aggregated traffic - spot weekly patterns and anomalies",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT TO_CHAR(DATE(timestamp), 'Dy DD Mon') as date, COALESCE(SUM(car_count), 0) as cars, COALESCE(SUM(motorcycle_count), 0) as motorcycles FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '7 days' GROUP BY DATE(timestamp) ORDER BY DATE(timestamp)",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "fillOpacity": 80,
+            "gradientMode": "none",
+            "hideFrom": {
+              "tooltip": false,
+              "viz": false,
+              "legend": false
+            },
+            "lineWidth": 1,
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "vehicles"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cars"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "\ud83d\ude97 Cars"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "motorcycles"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "\ud83c\udfcd\ufe0f Motorcycles"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "barRadius": 0.1,
+        "barWidth": 0.8,
+        "groupWidth": 0.7,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum"
+          ]
+        },
+        "orientation": "auto",
+        "showValue": "never",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 0
+      }
+    },
+    {
+      "id": 104,
+      "title": "\ud83d\udcc8 ADVANCED ANALYTICS & INSIGHTS",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 12,
+      "title": "\ud83d\udcca Vehicle Type Distribution Trend (24 Hours)",
+      "description": "Percentage composition over time - understand mode choice patterns",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp, ROUND(100.0 * COALESCE(SUM(car_count), 0) / NULLIF(COALESCE(SUM(car_count + motorcycle_count), 0), 0), 1) as car_percentage, ROUND(100.0 * COALESCE(SUM(motorcycle_count), 0) / NULLIF(COALESCE(SUM(car_count + motorcycle_count), 0), 0), 1) as motorcycle_percentage FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '24 hours' GROUP BY timestamp ORDER BY timestamp",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "lineWidth": 2,
+            "fillOpacity": 30,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "pointSize": 4,
+            "showPoints": "never",
+            "axisPlacement": "auto",
+            "axisLabel": "Percentage",
+            "stacking": {
+              "mode": "percent",
+              "group": "A"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "car_percentage"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "\ud83d\ude97 Cars %"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "motorcycle_percentage"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "\ud83c\udfcd\ufe0f Motorcycles %"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean"
+          ]
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "\ud83c\udfaf Traffic KPIs - Last Hour",
+      "description": "Key Performance Indicators for operational monitoring",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 1,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT 'Throughput' as kpi, ROUND(COALESCE(SUM(car_count + motorcycle_count), 0) / 60.0, 1) as value FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour' UNION ALL SELECT 'Car Ratio', ROUND(100.0 * COALESCE(SUM(car_count), 0) / NULLIF(COALESCE(SUM(car_count + motorcycle_count), 0), 0), 1) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour' UNION ALL SELECT 'Peak Flow', MAX(car_count + motorcycle_count) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour' UNION ALL SELECT 'Active Cameras', COUNT(DISTINCT camera_key) FROM fact_traffic WHERE timestamp >= NOW() - INTERVAL '1 hour'",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Throughput"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "veh/min"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.5
+                    },
+                    {
+                      "color": "#EAB839",
+                      "value": 1
+                    },
+                    {
+                      "color": "green",
+                      "value": 2
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Car Ratio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peak Flow"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "vehicles"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Active Cameras"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "cameras"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 14,
+      "title": "\u26a1 Live Activity Feed",
+      "description": "Real-time detection stream - monitor system health and activity",
+      "type": "logs",
+      "gridPos": {
+        "x": 0,
+        "y": 53,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT timestamp as time, CONCAT('\ud83d\udccd ', c.camera_name, ': ', CAST((car_count + motorcycle_count) as TEXT), ' vehicles (', CAST(car_count as TEXT), ' \ud83d\ude97, ', CAST(motorcycle_count as TEXT), ' \ud83c\udfcd\ufe0f)') as content FROM fact_traffic f JOIN dim_camera c ON f.camera_key = c.camera_key WHERE timestamp >= NOW() - INTERVAL '1 hour' ORDER BY timestamp DESC LIMIT 100",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "showLabels": false,
+        "showCommonLabels": false,
+        "wrapLogMessage": true,
+        "prettifyLogMessage": false,
+        "enableLogDetails": false,
+        "dedupStrategy": "none",
+        "sortOrder": "Descending"
+      }
+    },
+    {
+      "id": 105,
+      "title": "\ud83d\udd0d COMPARATIVE ANALYSIS",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 52,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 15,
+      "title": "\ud83d\udcca Week-over-Week Comparison",
+      "description": "Compare current week with last week - measure growth and changes",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT DATE(timestamp) as date, COALESCE(SUM(car_count + motorcycle_count), 0) as this_week FROM fact_traffic WHERE timestamp >= CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER AND timestamp < CURRENT_DATE + 1 GROUP BY DATE(timestamp) ORDER BY date",
+          "format": "table",
+          "refId": "A"
+        },
+        {
+          "rawSql": "SELECT (DATE(timestamp) + INTERVAL '7 days') as date, COALESCE(SUM(car_count + motorcycle_count), 0) as last_week FROM fact_traffic WHERE timestamp >= CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER - INTERVAL '7 days' AND timestamp < CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER GROUP BY DATE(timestamp) ORDER BY date",
+          "format": "table",
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "smooth",
+            "barAlignment": 0,
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "spanNulls": true,
+            "pointSize": 5,
+            "showPoints": "auto"
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "unit": "vehicles"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "this_week"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "This Week"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "last_week"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "semi-dark-orange"
+                }
+              },
+              {
+                "id": "displayName",
+                "value": "Last Week"
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    5
+                  ],
+                  "fill": "dash"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        }
+      }
+    },
+    {
+      "id": 16,
+      "title": "\ud83d\udcc8 Growth & Trend Indicators",
+      "description": "Traffic growth compared to last week and yesterday",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "rawSql": "WITH today AS (SELECT SUM(car_count + motorcycle_count) as count FROM fact_traffic WHERE DATE(timestamp) = CURRENT_DATE), yesterday AS (SELECT SUM(car_count + motorcycle_count) as count FROM fact_traffic WHERE DATE(timestamp) = CURRENT_DATE - INTERVAL '1 day'), this_week AS (SELECT SUM(car_count + motorcycle_count) as count FROM fact_traffic WHERE timestamp >= CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER), last_week AS (SELECT SUM(car_count + motorcycle_count) as count FROM fact_traffic WHERE timestamp >= CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER - INTERVAL '7 days' AND timestamp < CURRENT_DATE - EXTRACT(DOW FROM CURRENT_DATE)::INTEGER) SELECT 'vs Yesterday' as metric, ROUND(100.0 * (today.count - yesterday.count) / NULLIF(yesterday.count, 0), 1) as value FROM today, yesterday UNION ALL SELECT 'vs Last Week', ROUND(100.0 * (this_week.count - last_week.count) / NULLIF(last_week.count, 0), 1) FROM this_week, last_week",
+          "format": "table",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": -10
+              },
+              {
+                "color": "green",
+                "value": 0
+              },
+              {
+                "color": "green",
+                "value": 10
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent"
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "textMode": "value_and_name",
+        "colorMode": "background",
+        "graphMode": "area",
+        "justifyMode": "center"
+      }
+    }
+  ],
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h"
+    ]
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": [
       {
-        "asDropdown": false,
-        "icon": "external link",
-        "includeVars": false,
-        "keepTime": true,
-        "tags": [],
-        "targetBlank": true,
-        "title": "System Documentation",
-        "tooltip": "View system documentation and architecture",
-        "type": "link",
-        "url": "https://github.com/yourusername/traffic-analytics"
+        "datasource": {
+          "type": "postgres",
+          "uid": "postgres"
+        },
+        "enable": true,
+        "iconColor": "red",
+        "name": "High Traffic Events",
+        "target": {
+          "limit": 100,
+          "matchAny": false,
+          "tags": [],
+          "type": "dashboard"
+        }
       }
     ]
-  }
+  },
+  "refresh": "15s",
+  "schemaVersion": 38,
+  "version": 2,
+  "links": [
+    {
+      "asDropdown": false,
+      "icon": "external link",
+      "includeVars": false,
+      "keepTime": true,
+      "tags": [],
+      "targetBlank": true,
+      "title": "System Documentation",
+      "tooltip": "View system documentation and architecture",
+      "type": "link",
+      "url": "https://github.com/yourusername/traffic-analytics"
+    }
+  ]
 }
