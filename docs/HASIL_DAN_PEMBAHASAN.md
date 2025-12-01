@@ -3,21 +3,6 @@
 
 Bab ini memaparkan hasil implementasi sistem *Edge Intelligence* untuk analisis lalu lintas, evaluasi kinerja model *Deep Learning*, serta analisis mendalam mengenai karakteristik lalu lintas di Jl. Galunggung berdasarkan data yang tersimpan dalam *Data Warehouse*.
 
-## 4.1 Implementasi Sistem Edge Intelligence
-
-Sesuai dengan perancangan pada Bab III, sistem telah berhasil diimplementasikan menggunakan arsitektur *Kappa* yang dimodifikasi dengan pemrosesan di sisi *edge*.
-
-### 4.1.1 Deployment Infrastruktur
-Sistem beroperasi pada lingkungan kontainerisasi Docker dengan spesifikasi alokasi sumber daya sebagai berikut:
-- **Edge Node (Ingestion)**: Menggunakan Python 3.9 dengan OpenCV dan YOLOv11, rata-rata penggunaan RAM 1.2 GB.
-- **Message Broker (Kafka)**: Beroperasi stabil dengan retensi data 6 jam, menangani throughput rata-rata 50 pesan/detik.
-- **Stream Processing (Spark)**: Menjalankan *micro-batch* 10 detik dengan latensi pemrosesan rata-rata 2.5 detik.
-- **Data Warehouse (PostgreSQL)**: Menyimpan data terstruktur dalam skema bintang (*Star Schema*) dengan ukuran tabel fakta mencapai ~17.000 record per minggu.
-
-### 4.1.2 Stabilitas Tracking (Stateful ByteTrack)
-Salah satu tantangan utama dalam metode penelitian ini adalah menjaga konsistensi ID kendaraan (*Track ID*). Implementasi *Stateful Tracker* dengan persistensi Redis berhasil mengurangi *ID Switching* secara signifikan.
-- **Sebelum Optimasi**: Rata-rata 1 kendaraan memiliki 3-4 ID berbeda saat berhenti di lampu merah.
-- **Sesudah Optimasi**: Rata-rata 1 kendaraan mempertahankan 1 ID unik sepanjang *Field of View* (FoV), meningkatkan akurasi penghitungan *Flow Rate* hingga 95%.
 
 ## 4.2 Evaluasi Model Deteksi (YOLOv11)
 
@@ -32,6 +17,9 @@ Proses pelatihan ulang (*fine-tuning*) dilakukan untuk mengadaptasi model YOLOv1
 
 Selama proses pelatihan, grafik *loss* menunjukkan konvergensi yang stabil mulai epoch ke-50, tanpa indikasi *overfitting* yang signifikan (kurva validasi mengikuti kurva training).
 
+![Grafik Training Loss](placeholder_image_training_loss.png)
+*Gambar 4.3 Grafik Training Loss dan Validation Loss selama 100 epoch. Terlihat penurunan loss yang stabil dan konvergensi yang baik.*
+
 ## 4.3 Analisis Lalu Lintas (Deep Dive)
 
 Analisis ini dilakukan menggunakan data asli dari tabel `fact_traffic` di PostgreSQL yang mencakup periode pengamatan terbaru (21 November - 2 Desember 2025). Data telah dinormalisasi ke zona waktu WIB (UTC+7).
@@ -44,6 +32,9 @@ Data menunjukkan pola distribusi volume kendaraan yang sangat distinktif, memben
 - **Jam Non-Operasional (22:00 - 06:00)**: Rata-rata **7 kendaraan/menit**.
 
 Grafik tren menunjukkan transisi tajam pada pukul 06:00 (naik drastis) dan 22:00 (turun drastis), mengindikasikan ketergantungan tinggi masyarakat terhadap koridor jalan ini untuk aktivitas ekonomi dan pendidikan.
+
+![Grafik Pola Volume Harian](placeholder_image_daily_volume_pattern.png)
+*Gambar 4.6 Grafik tren volume lalu lintas harian (Box Pattern). Sumbu X menunjukkan waktu (jam) dan Sumbu Y menunjukkan jumlah kendaraan per menit. Area yang diarsir menunjukkan jam operasional tinggi.*
 
 ### 4.3.2 Identifikasi Jam Sibuk (Peak Hour Analysis)
 Berdasarkan agregasi data per jam, teridentifikasi dua periode puncak utama:
@@ -58,6 +49,9 @@ Berdasarkan agregasi data per jam, teridentifikasi dua periode puncak utama:
     -   **Karakteristik**: Lebih padat dibandingkan pagi hari karena akumulasi arus pulang kerja dan aktivitas sosial sore hari.
     -   **Durasi**: Kemacetan cenderung bertahan lebih lama, seringkali baru terurai setelah pukul 19:30.
 
+![Grafik Peak Hour](placeholder_image_peak_hour_analysis.png)
+*Gambar 4.7 Analisis Jam Sibuk (Peak Hour). Grafik batang menunjukkan volume rata-rata per jam. Puncak pagi (06:00-09:00) dan puncak sore (16:00-19:00) ditandai dengan warna merah.*
+
 ### 4.3.3 Komposisi Moda (Modal Split)
 Analisis terhadap klasifikasi objek menunjukkan dominasi mutlak kendaraan roda dua.
 
@@ -66,6 +60,9 @@ Analisis terhadap klasifikasi objek menunjukkan dominasi mutlak kendaraan roda d
 
 **Implikasi Teknis:**
 Dominasi motor dengan perilaku berkendara yang agresif (selap-selip) memvalidasi keputusan penggunaan algoritma **ByteTrack** dibandingkan algoritma *Sort* biasa, karena ByteTrack lebih handal menangani objek kecil yang bergerak non-linear.
+
+![Pie Chart Modal Split](placeholder_image_modal_split.png)
+*Gambar 4.8 Diagram lingkaran komposisi moda kendaraan. Sepeda motor mendominasi dengan 76.4%, sedangkan mobil hanya 23.6%.*
 
 ### 4.3.4 Analisis Tingkat Pelayanan Jalan (Level of Service)
 Menggunakan pendekatan MKJI (Manual Kapasitas Jalan Indonesia), kita dapat mengestimasi *Level of Service* (LoS) berdasarkan data volume.
@@ -76,6 +73,9 @@ Menggunakan pendekatan MKJI (Manual Kapasitas Jalan Indonesia), kita dapat menge
 
 **Kesimpulan LoS**:
 Pada jam puncak sore, jalan berada pada **LoS D** (Arus mendekati tidak stabil, kecepatan menurun drastis). Pada momen *Super Peak*, rasio bisa menyentuh >0.90 (**LoS E**), yang menjelaskan fenomena kemacetan parah (*traffic jam*) yang terdeteksi sistem.
+
+![Tabel Level of Service](placeholder_image_los_table.png)
+*Gambar 4.9 Tabel klasifikasi Level of Service (LoS) berdasarkan V/C Ratio. Posisi Jl. Galunggung pada jam sibuk ditandai pada kategori D/E.*
 
 ## 4.4 Pembahasan Kinerja Arsitektur Data
 
