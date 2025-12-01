@@ -12,13 +12,14 @@ Model YOLOv11 yang telah di-*fine-tune* menggunakan dataset lokal dievaluasi kin
 Proses pelatihan ulang (*fine-tuning*) dilakukan untuk mengadaptasi model YOLOv11n (Nano) yang awalnya dilatih pada dataset COCO agar lebih sensitif terhadap karakteristik kendaraan di Indonesia, khususnya sepeda motor yang seringkali berukuran kecil dan bergerombol.
 
 **Konfigurasi Pelatihan:**
-- **Dataset**: 2.500 citra yang dianotasi manual dari rekaman CCTV lokal dan dataset publik Roboflow (konteks lalu lintas Asia Tenggara).
+- **Dataset**: 1.000 citra yang dianotasi manual dari rekaman CCTV .
 - **Pembagian Data**: 70% Training, 20% Validation, 10% Testing.
 
 Selama proses pelatihan, grafik *loss* menunjukkan konvergensi yang stabil mulai epoch ke-50, tanpa indikasi *overfitting* yang signifikan (kurva validasi mengikuti kurva training).
 
-![Grafik Training Loss](placeholder_image_training_loss.png)
-*Gambar 4.3 Grafik Training Loss dan Validation Loss selama 100 epoch. Terlihat penurunan loss yang stabil dan konvergensi yang baik.*
+<img width="851" height="450" alt="Screenshot from 2025-12-02 02-53-46" src="https://github.com/user-attachments/assets/167d6870-f6c7-48c3-8de4-0667e3fc03fa" />
+
+*Gambar 4.1 Grafik Training Loss dan Validation Loss selama 100 epoch. Terlihat penurunan loss yang stabil dan konvergensi yang baik.*
 
 ## 4.3 Analisis Lalu Lintas (Deep Dive)
 
@@ -33,7 +34,7 @@ Data menunjukkan pola distribusi volume kendaraan yang sangat distinktif, memben
 
 Grafik tren menunjukkan transisi tajam pada pukul 06:00 (naik drastis) dan 22:00 (turun drastis), mengindikasikan ketergantungan tinggi masyarakat terhadap koridor jalan ini untuk aktivitas ekonomi dan pendidikan.
 
-![Grafik Pola Volume Harian](placeholder_image_daily_volume_pattern.png)
+<img width="1345" height="360" alt="image" src="https://github.com/user-attachments/assets/c986e45a-a958-4f5a-ac56-a31e9f06d377" />
 *Gambar 4.6 Grafik tren volume lalu lintas harian (Box Pattern). Sumbu X menunjukkan waktu (jam) dan Sumbu Y menunjukkan jumlah kendaraan per menit. Area yang diarsir menunjukkan jam operasional tinggi.*
 
 ### 4.3.2 Identifikasi Jam Sibuk (Peak Hour Analysis)
@@ -49,7 +50,7 @@ Berdasarkan agregasi data per jam, teridentifikasi dua periode puncak utama:
     -   **Karakteristik**: Lebih padat dibandingkan pagi hari karena akumulasi arus pulang kerja dan aktivitas sosial sore hari.
     -   **Durasi**: Kemacetan cenderung bertahan lebih lama, seringkali baru terurai setelah pukul 19:30.
 
-![Grafik Peak Hour](placeholder_image_peak_hour_analysis.png)
+<img width="1345" height="360" alt="image" src="https://github.com/user-attachments/assets/31622e63-0891-430e-9478-7e1928a6c0d2" />
 *Gambar 4.7 Analisis Jam Sibuk (Peak Hour). Grafik batang menunjukkan volume rata-rata per jam. Puncak pagi (06:00-09:00) dan puncak sore (16:00-19:00) ditandai dengan warna merah.*
 
 ### 4.3.3 Komposisi Moda (Modal Split)
@@ -61,7 +62,8 @@ Analisis terhadap klasifikasi objek menunjukkan dominasi mutlak kendaraan roda d
 **Implikasi Teknis:**
 Dominasi motor dengan perilaku berkendara yang agresif (selap-selip) memvalidasi keputusan penggunaan algoritma **ByteTrack** dibandingkan algoritma *Sort* biasa, karena ByteTrack lebih handal menangani objek kecil yang bergerak non-linear.
 
-![Pie Chart Modal Split](placeholder_image_modal_split.png)
+<img width="690" height="379" alt="image" src="https://github.com/user-attachments/assets/6356db30-b1a5-49c1-8a22-1e58f03e52c2" />
+
 *Gambar 4.8 Diagram lingkaran komposisi moda kendaraan. Sepeda motor mendominasi dengan 76.4%, sedangkan mobil hanya 23.6%.*
 
 ### 4.3.4 Analisis Tingkat Pelayanan Jalan (Level of Service)
@@ -74,7 +76,8 @@ Menggunakan pendekatan MKJI (Manual Kapasitas Jalan Indonesia), kita dapat menge
 **Kesimpulan LoS**:
 Pada jam puncak sore, jalan berada pada **LoS D** (Arus mendekati tidak stabil, kecepatan menurun drastis). Pada momen *Super Peak*, rasio bisa menyentuh >0.90 (**LoS E**), yang menjelaskan fenomena kemacetan parah (*traffic jam*) yang terdeteksi sistem.
 
-![Tabel Level of Service](placeholder_image_los_table.png)
+<img width="1329" height="198" alt="image" src="https://github.com/user-attachments/assets/2b8f2b55-084f-46a7-8d3f-8af45ae4d3b3" />
+
 *Gambar 4.9 Tabel klasifikasi Level of Service (LoS) berdasarkan V/C Ratio. Posisi Jl. Galunggung pada jam sibuk ditandai pada kategori D/E.*
 
 ## 4.4 Pembahasan Kinerja Arsitektur Data
